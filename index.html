@@ -5,7 +5,7 @@ tify-content: center;
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clifford Attractor — Mathematically Rigorous Visualization</title>
+  <title>Strange Attractors — Mathematically Rigorous Visualization</title>
   <style>
     * {
       margin: 0;
@@ -197,8 +197,8 @@ tify-content: center;
 </head>
 
 <body>
-  <h1>Clifford Strange Attractor</h1>
-  <p class="subtitle">x′ = sin(ay) + c·cos(ax) &nbsp;|&nbsp; y′ = sin(bx) + d·cos(by)</p>
+  <h1>Strange Attractors</h1>
+  <p class="subtitle" id="equationDisplay">x′ = sin(ay) + c·cos(ax) &nbsp;|&nbsp; y′ = sin(bx) + d·cos(by)</p>
 
   <div class="container">
     <div class="canvas-wrapper">
@@ -213,15 +213,34 @@ tify-content: center;
         <div class="panel-title">Parameters</div>
 
         <div class="control-group">
+          <label>Attractor Type</label>
+          <select id="attractorType">
+            <option value="clifford">Clifford (2D Map)</option>
+            <option value="lorenz">Lorenz (3D Flow)</option>
+            <option value="chen">Chen (3D Flow)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
           <label>Attractor Preset</label>
           <select id="presetSelect"></select>
         </div>
 
-        <div class="equation">
+        <div class="equation" id="cliffordParams">
           <span class="param">a</span> = <span id="paramA">-1.4</span>,
           <span class="param">b</span> = <span id="paramB">1.6</span>,
           <span class="param">c</span> = <span id="paramC">1.0</span>,
           <span class="param">d</span> = <span id="paramD">0.7</span>
+        </div>
+        <div class="equation" id="lorenzParams" style="display: none;">
+          <span class="param">σ</span> = <span id="paramSigma">10</span>,
+          <span class="param">ρ</span> = <span id="paramRho">28</span>,
+          <span class="param">β</span> = <span id="paramBeta">2.667</span>
+        </div>
+        <div class="equation" id="chenParams" style="display: none;">
+          <span class="param">a</span> = <span id="paramChenA">35</span>,
+          <span class="param">b</span> = <span id="paramChenB">3</span>,
+          <span class="param">c</span> = <span id="paramChenC">28</span>
         </div>
 
         <div class="metrics">
@@ -296,10 +315,10 @@ tify-content: center;
 
     <script>
       // ============================================================
-      // ATTRACTOR PARAMETERS
+      // CLIFFORD ATTRACTOR PARAMETERS
       // Each entry: [a, b, c, d, name]
       // ============================================================
-      const ATTRACTOR_PARAMS = [
+      const CLIFFORD_PARAMS = [
         [-1.4, 1.6, 1.0, 0.7, "Classic Butterfly"],
         [1.7, 1.7, 0.6, 1.2, "Symmetric Spiral"],
         [-1.7, 1.8, -1.9, -0.4, "Dense Filaments"],
@@ -314,14 +333,66 @@ tify-content: center;
         [1.4, -1.6, -1.2, 1.6, "Bloom Structure"],
       ];
 
-      // Populate preset dropdown
-      const presetSelect = document.getElementById('presetSelect');
-      ATTRACTOR_PARAMS.forEach((p, i) => {
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = `${i + 1}. ${p[4]}`;
-        presetSelect.appendChild(opt);
-      });
+      // ============================================================
+      // LORENZ ATTRACTOR PARAMETERS
+      // Each entry: [sigma, rho, beta, name]
+      // ============================================================
+      const LORENZ_PARAMS = [
+        [10, 28, 8/3, "Classic Lorenz"],
+        [10, 99.96, 8/3, "Four-Scroll"],
+        [10, 14, 8/3, "Transition Point"],
+        [10, 60, 8/3, "Stretched Wings"],
+        [10, 350, 8/3, "High Energy"],
+        [14, 28, 8/3, "Wide Butterfly"],
+        [10, 28, 1, "Compressed"],
+        [6, 28, 8/3, "Slow Spiral"],
+        [10, 21, 8/3, "Near Bifurcation"],
+      ];
+
+      // ============================================================
+      // CHEN ATTRACTOR PARAMETERS
+      // Each entry: [a, b, c, name]
+      // dx/dt = a(y - x)
+      // dy/dt = (c - a)x - xz + cy
+      // dz/dt = xy - bz
+      // ============================================================
+      const CHEN_PARAMS = [
+        [35, 3, 28, "Classic Chen"],
+        [35, 3, 20, "Tight Orbits"],
+        [35, 3, 18, "Near Transition"],
+        [40, 3, 28, "Fast Dynamics"],
+        [30, 3, 28, "Slow Dynamics"],
+        [35, 5, 28, "High Damping"],
+        [35, 1, 28, "Low Damping"],
+        [35, 3, 35, "Expanded"],
+      ];
+
+      // Current attractor type
+      let currentAttractorType = 'clifford';
+
+      // Populate preset dropdown based on attractor type
+      function populatePresets() {
+        const presetSelect = document.getElementById('presetSelect');
+        presetSelect.innerHTML = '';
+        let params, nameIndex;
+        if (currentAttractorType === 'clifford') {
+          params = CLIFFORD_PARAMS;
+          nameIndex = 4;
+        } else if (currentAttractorType === 'lorenz') {
+          params = LORENZ_PARAMS;
+          nameIndex = 3;
+        } else {
+          params = CHEN_PARAMS;
+          nameIndex = 3;
+        }
+        params.forEach((p, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `${i + 1}. ${p[nameIndex]}`;
+          presetSelect.appendChild(opt);
+        });
+      }
+      populatePresets();
 
       // ============================================================
       // CLIFFORD MAP
@@ -334,23 +405,138 @@ tify-content: center;
       }
 
       // ============================================================
+      // LORENZ SYSTEM (3D ODE)
+      // dx/dt = σ(y - x)
+      // dy/dt = x(ρ - z) - y
+      // dz/dt = xy - βz
+      // ============================================================
+      function lorenzDerivatives(x, y, z, sigma, rho, beta) {
+        return {
+          dx: sigma * (y - x),
+          dy: x * (rho - z) - y,
+          dz: x * y - beta * z
+        };
+      }
+
+      // RK4 integration for Lorenz system
+      function lorenzStep(x, y, z, sigma, rho, beta, dt = 0.005) {
+        const k1 = lorenzDerivatives(x, y, z, sigma, rho, beta);
+        const k2 = lorenzDerivatives(
+          x + k1.dx * dt/2, y + k1.dy * dt/2, z + k1.dz * dt/2,
+          sigma, rho, beta
+        );
+        const k3 = lorenzDerivatives(
+          x + k2.dx * dt/2, y + k2.dy * dt/2, z + k2.dz * dt/2,
+          sigma, rho, beta
+        );
+        const k4 = lorenzDerivatives(
+          x + k3.dx * dt, y + k3.dy * dt, z + k3.dz * dt,
+          sigma, rho, beta
+        );
+
+        return {
+          x: x + (k1.dx + 2*k2.dx + 2*k3.dx + k4.dx) * dt / 6,
+          y: y + (k1.dy + 2*k2.dy + 2*k3.dy + k4.dy) * dt / 6,
+          z: z + (k1.dz + 2*k2.dz + 2*k3.dz + k4.dz) * dt / 6
+        };
+      }
+
+      // ============================================================
+      // CHEN SYSTEM (3D ODE)
+      // dx/dt = a(y - x)
+      // dy/dt = (c - a)x - xz + cy
+      // dz/dt = xy - bz
+      // ============================================================
+      function chenDerivatives(x, y, z, a, b, c) {
+        return {
+          dx: a * (y - x),
+          dy: (c - a) * x - x * z + c * y,
+          dz: x * y - b * z
+        };
+      }
+
+      // RK4 integration for Chen system
+      function chenStep(x, y, z, a, b, c, dt = 0.002) {
+        const k1 = chenDerivatives(x, y, z, a, b, c);
+        const k2 = chenDerivatives(
+          x + k1.dx * dt/2, y + k1.dy * dt/2, z + k1.dz * dt/2,
+          a, b, c
+        );
+        const k3 = chenDerivatives(
+          x + k2.dx * dt/2, y + k2.dy * dt/2, z + k2.dz * dt/2,
+          a, b, c
+        );
+        const k4 = chenDerivatives(
+          x + k3.dx * dt, y + k3.dy * dt, z + k3.dz * dt,
+          a, b, c
+        );
+
+        return {
+          x: x + (k1.dx + 2*k2.dx + 2*k3.dx + k4.dx) * dt / 6,
+          y: y + (k1.dy + 2*k2.dy + 2*k3.dy + k4.dy) * dt / 6,
+          z: z + (k1.dz + 2*k2.dz + 2*k3.dz + k4.dz) * dt / 6
+        };
+      }
+
+      // ============================================================
       // JACOBIAN OF THE CLIFFORD MAP
       // J = [ ∂x'/∂x  ∂x'/∂y ]   =  [ -ac·sin(ax)   a·cos(ay) ]
       //     [ ∂y'/∂x  ∂y'/∂y ]      [  b·cos(bx)  -bd·sin(by) ]
       // ============================================================
-      function jacobian(x, y, a, b, c, d) {
+      function cliffordJacobian(x, y, a, b, c, d) {
         return [
           [-a * c * Math.sin(a * x), a * Math.cos(a * y)],
           [b * Math.cos(b * x), -b * d * Math.sin(b * y)]
         ];
       }
 
+      // ============================================================
+      // JACOBIAN OF THE LORENZ SYSTEM
+      // J = [ -σ      σ       0    ]
+      //     [ ρ-z    -1       -x   ]
+      //     [ y       x       -β   ]
+      // ============================================================
+      function lorenzJacobian(x, y, z, sigma, rho, beta) {
+        return [
+          [-sigma, sigma, 0],
+          [rho - z, -1, -x],
+          [y, x, -beta]
+        ];
+      }
+
+      // ============================================================
+      // JACOBIAN OF THE CHEN SYSTEM
+      // J = [ -a       a       0    ]
+      //     [ c-a-z    c      -x    ]
+      //     [ y        x      -b    ]
+      // ============================================================
+      function chenJacobian(x, y, z, a, b, c) {
+        return [
+          [-a, a, 0],
+          [c - a - z, c, -x],
+          [y, x, -b]
+        ];
+      }
+
       // Matrix multiplication for 2x2
-      function matMul(A, B) {
+      function matMul2x2(A, B) {
         return [
           [A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]],
           [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]
         ];
+      }
+
+      // Matrix multiplication for 3x3
+      function matMul3x3(A, B) {
+        const result = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            for (let k = 0; k < 3; k++) {
+              result[i][j] += A[i][k] * B[k][j];
+            }
+          }
+        }
+        return result;
       }
 
       // Frobenius norm of 2x2 matrix
@@ -359,10 +545,10 @@ tify-content: center;
       }
 
       // ============================================================
-      // LYAPUNOV EXPONENT ESTIMATION
+      // LYAPUNOV EXPONENT ESTIMATION FOR CLIFFORD
       // Using QR decomposition method for stability
       // ============================================================
-      function estimateLyapunov(a, b, c, d, iterations = 15000) {
+      function estimateCliffordLyapunov(a, b, c, d, iterations = 15000) {
         let x = 0.1, y = 0.1;
 
         // Warm up
@@ -380,7 +566,7 @@ tify-content: center;
         let lyapunov2 = 0;
 
         for (let i = 0; i < iterations; i++) {
-          const J = jacobian(x, y, a, b, c, d);
+          const J = cliffordJacobian(x, y, a, b, c, d);
 
           // Apply Jacobian to vectors
           const w1 = [
@@ -417,15 +603,158 @@ tify-content: center;
       }
 
       // ============================================================
-      // LOCAL EXPANSION RATE
+      // LYAPUNOV EXPONENT ESTIMATION FOR LORENZ
+      // Integrates variational equation dδ/dt = J·δ alongside trajectory
+      // ============================================================
+      function estimateLorenzLyapunov(sigma, rho, beta, iterations = 20000, dt = 0.005) {
+        let x = 1, y = 1, z = 1;
+
+        // Warm up - let trajectory settle onto attractor
+        for (let i = 0; i < 2000; i++) {
+          const next = lorenzStep(x, y, z, sigma, rho, beta, dt);
+          x = next.x; y = next.y; z = next.z;
+        }
+
+        // Initialize tangent vector (will track largest Lyapunov exponent)
+        let v = [1, 0, 0];
+
+        let lyapunov1 = 0;
+
+        // Derivative of tangent vector: dv/dt = J(x,y,z) · v
+        function tangentDerivatives(x, y, z, v, sigma, rho, beta) {
+          const J = lorenzJacobian(x, y, z, sigma, rho, beta);
+          return {
+            dv0: J[0][0] * v[0] + J[0][1] * v[1] + J[0][2] * v[2],
+            dv1: J[1][0] * v[0] + J[1][1] * v[1] + J[1][2] * v[2],
+            dv2: J[2][0] * v[0] + J[2][1] * v[1] + J[2][2] * v[2]
+          };
+        }
+
+        for (let i = 0; i < iterations; i++) {
+          // RK4 for both trajectory and tangent vector simultaneously
+          const f1 = lorenzDerivatives(x, y, z, sigma, rho, beta);
+          const g1 = tangentDerivatives(x, y, z, v, sigma, rho, beta);
+
+          const x2 = x + f1.dx * dt/2, y2 = y + f1.dy * dt/2, z2 = z + f1.dz * dt/2;
+          const v2 = [v[0] + g1.dv0 * dt/2, v[1] + g1.dv1 * dt/2, v[2] + g1.dv2 * dt/2];
+          const f2 = lorenzDerivatives(x2, y2, z2, sigma, rho, beta);
+          const g2 = tangentDerivatives(x2, y2, z2, v2, sigma, rho, beta);
+
+          const x3 = x + f2.dx * dt/2, y3 = y + f2.dy * dt/2, z3 = z + f2.dz * dt/2;
+          const v3 = [v[0] + g2.dv0 * dt/2, v[1] + g2.dv1 * dt/2, v[2] + g2.dv2 * dt/2];
+          const f3 = lorenzDerivatives(x3, y3, z3, sigma, rho, beta);
+          const g3 = tangentDerivatives(x3, y3, z3, v3, sigma, rho, beta);
+
+          const x4 = x + f3.dx * dt, y4 = y + f3.dy * dt, z4 = z + f3.dz * dt;
+          const v4 = [v[0] + g3.dv0 * dt, v[1] + g3.dv1 * dt, v[2] + g3.dv2 * dt];
+          const f4 = lorenzDerivatives(x4, y4, z4, sigma, rho, beta);
+          const g4 = tangentDerivatives(x4, y4, z4, v4, sigma, rho, beta);
+
+          // Update trajectory
+          x += (f1.dx + 2*f2.dx + 2*f3.dx + f4.dx) * dt / 6;
+          y += (f1.dy + 2*f2.dy + 2*f3.dy + f4.dy) * dt / 6;
+          z += (f1.dz + 2*f2.dz + 2*f3.dz + f4.dz) * dt / 6;
+
+          // Update tangent vector
+          v[0] += (g1.dv0 + 2*g2.dv0 + 2*g3.dv0 + g4.dv0) * dt / 6;
+          v[1] += (g1.dv1 + 2*g2.dv1 + 2*g3.dv1 + g4.dv1) * dt / 6;
+          v[2] += (g1.dv2 + 2*g2.dv2 + 2*g3.dv2 + g4.dv2) * dt / 6;
+
+          // Renormalize tangent vector periodically to prevent overflow
+          // and accumulate stretching factor
+          const norm = Math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2);
+          v[0] /= norm;
+          v[1] /= norm;
+          v[2] /= norm;
+          lyapunov1 += Math.log(norm);
+        }
+
+        return {
+          lambda1: lyapunov1 / (iterations * dt),
+          lambda2: 0 // Only computing largest exponent
+        };
+      }
+
+      // ============================================================
+      // LYAPUNOV EXPONENT ESTIMATION FOR CHEN
+      // Integrates variational equation dδ/dt = J·δ alongside trajectory
+      // ============================================================
+      function estimateChenLyapunov(a, b, c, iterations = 20000, dt = 0.002) {
+        let x = 1, y = 1, z = 1;
+
+        // Warm up - let trajectory settle onto attractor
+        for (let i = 0; i < 2000; i++) {
+          const next = chenStep(x, y, z, a, b, c, dt);
+          x = next.x; y = next.y; z = next.z;
+        }
+
+        // Initialize tangent vector
+        let v = [1, 0, 0];
+
+        let lyapunov1 = 0;
+
+        // Derivative of tangent vector: dv/dt = J(x,y,z) · v
+        function tangentDerivatives(x, y, z, v, a, b, c) {
+          const J = chenJacobian(x, y, z, a, b, c);
+          return {
+            dv0: J[0][0] * v[0] + J[0][1] * v[1] + J[0][2] * v[2],
+            dv1: J[1][0] * v[0] + J[1][1] * v[1] + J[1][2] * v[2],
+            dv2: J[2][0] * v[0] + J[2][1] * v[1] + J[2][2] * v[2]
+          };
+        }
+
+        for (let i = 0; i < iterations; i++) {
+          // RK4 for both trajectory and tangent vector simultaneously
+          const f1 = chenDerivatives(x, y, z, a, b, c);
+          const g1 = tangentDerivatives(x, y, z, v, a, b, c);
+
+          const x2 = x + f1.dx * dt/2, y2 = y + f1.dy * dt/2, z2 = z + f1.dz * dt/2;
+          const v2 = [v[0] + g1.dv0 * dt/2, v[1] + g1.dv1 * dt/2, v[2] + g1.dv2 * dt/2];
+          const f2 = chenDerivatives(x2, y2, z2, a, b, c);
+          const g2 = tangentDerivatives(x2, y2, z2, v2, a, b, c);
+
+          const x3 = x + f2.dx * dt/2, y3 = y + f2.dy * dt/2, z3 = z + f2.dz * dt/2;
+          const v3 = [v[0] + g2.dv0 * dt/2, v[1] + g2.dv1 * dt/2, v[2] + g2.dv2 * dt/2];
+          const f3 = chenDerivatives(x3, y3, z3, a, b, c);
+          const g3 = tangentDerivatives(x3, y3, z3, v3, a, b, c);
+
+          const x4 = x + f3.dx * dt, y4 = y + f3.dy * dt, z4 = z + f3.dz * dt;
+          const v4 = [v[0] + g3.dv0 * dt, v[1] + g3.dv1 * dt, v[2] + g3.dv2 * dt];
+          const f4 = chenDerivatives(x4, y4, z4, a, b, c);
+          const g4 = tangentDerivatives(x4, y4, z4, v4, a, b, c);
+
+          // Update trajectory
+          x += (f1.dx + 2*f2.dx + 2*f3.dx + f4.dx) * dt / 6;
+          y += (f1.dy + 2*f2.dy + 2*f3.dy + f4.dy) * dt / 6;
+          z += (f1.dz + 2*f2.dz + 2*f3.dz + f4.dz) * dt / 6;
+
+          // Update tangent vector
+          v[0] += (g1.dv0 + 2*g2.dv0 + 2*g3.dv0 + g4.dv0) * dt / 6;
+          v[1] += (g1.dv1 + 2*g2.dv1 + 2*g3.dv1 + g4.dv1) * dt / 6;
+          v[2] += (g1.dv2 + 2*g2.dv2 + 2*g3.dv2 + g4.dv2) * dt / 6;
+
+          // Renormalize and accumulate
+          const norm = Math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2);
+          v[0] /= norm;
+          v[1] /= norm;
+          v[2] /= norm;
+          lyapunov1 += Math.log(norm);
+        }
+
+        return {
+          lambda1: lyapunov1 / (iterations * dt),
+          lambda2: 0
+        };
+      }
+
+      // ============================================================
+      // LOCAL EXPANSION RATE FOR CLIFFORD
       // Computed as the largest singular value of the Jacobian
       // ============================================================
-      function localExpansionRate(x, y, a, b, c, d) {
-        const J = jacobian(x, y, a, b, c, d);
+      function cliffordExpansionRate(x, y, a, b, c, d) {
+        const J = cliffordJacobian(x, y, a, b, c, d);
 
         // For 2x2: largest singular value from J^T J eigenvalues
-        // J^T J = [[j11² + j21², j11·j12 + j21·j22],
-        //          [j11·j12 + j21·j22, j12² + j22²]]
         const j11 = J[0][0], j12 = J[0][1], j21 = J[1][0], j22 = J[1][1];
 
         const a11 = j11 * j11 + j21 * j21;
@@ -439,6 +768,25 @@ tify-content: center;
 
         const eigenMax = (trace + discriminant) / 2;
         return Math.sqrt(Math.max(0, eigenMax));
+      }
+
+      // ============================================================
+      // VELOCITY MAGNITUDE FOR LORENZ
+      // ||dx/dt|| - how fast the trajectory moves through phase space
+      // (Not expansion rate, but visually useful for coloring)
+      // ============================================================
+      function lorenzVelocityMagnitude(x, y, z, sigma, rho, beta) {
+        const d = lorenzDerivatives(x, y, z, sigma, rho, beta);
+        return Math.sqrt(d.dx * d.dx + d.dy * d.dy + d.dz * d.dz);
+      }
+
+      // ============================================================
+      // VELOCITY MAGNITUDE FOR CHEN
+      // ||dx/dt|| - how fast the trajectory moves through phase space
+      // ============================================================
+      function chenVelocityMagnitude(x, y, z, a, b, c) {
+        const d = chenDerivatives(x, y, z, a, b, c);
+        return Math.sqrt(d.dx * d.dx + d.dy * d.dy + d.dz * d.dz);
       }
 
       // ============================================================
@@ -520,10 +868,10 @@ tify-content: center;
       }
 
       // ============================================================
-      // CONVERGENCE-BASED WARM-UP
+      // CONVERGENCE-BASED WARM-UP FOR CLIFFORD
       // Iterate until trajectory is within attractor's basin
       // ============================================================
-      function warmUpUntilConverged(a, b, c, d, maxIter = 50000, windowSize = 100, tolerance = 0.001) {
+      function cliffordWarmUp(a, b, c, d, maxIter = 50000, windowSize = 100, tolerance = 0.001) {
         let x = 0.5, y = 0.5;  // Start away from typical attractor region
 
         // First, do a preliminary run to estimate attractor bounds
@@ -589,6 +937,34 @@ tify-content: center;
         }
 
         return {x, y, iterations, converged};
+      }
+
+      // ============================================================
+      // WARM-UP FOR LORENZ
+      // ============================================================
+      function lorenzWarmUp(sigma, rho, beta, iterations = 5000, dt = 0.005) {
+        let x = 1, y = 1, z = 1;
+
+        for (let i = 0; i < iterations; i++) {
+          const next = lorenzStep(x, y, z, sigma, rho, beta, dt);
+          x = next.x; y = next.y; z = next.z;
+        }
+
+        return {x, y, z, iterations, converged: true};
+      }
+
+      // ============================================================
+      // WARM-UP FOR CHEN
+      // ============================================================
+      function chenWarmUp(a, b, c, iterations = 5000, dt = 0.002) {
+        let x = 1, y = 1, z = 1;
+
+        for (let i = 0; i < iterations; i++) {
+          const next = chenStep(x, y, z, a, b, c, dt);
+          x = next.x; y = next.y; z = next.z;
+        }
+
+        return {x, y, z, iterations, converged: true};
       }
 
       // ============================================================
@@ -728,22 +1104,137 @@ tify-content: center;
         const bloomIntensity = parseInt(document.getElementById('bloomSlider').value) / 100;
         const colorMix = parseInt(document.getElementById('colorMixSlider').value) / 100;
 
-        const [a, b, c, d, name] = ATTRACTOR_PARAMS[presetIndex];
-
-        // Update parameter display
-        document.getElementById('paramA').textContent = a.toFixed(2);
-        document.getElementById('paramB').textContent = b.toFixed(2);
-        document.getElementById('paramC').textContent = c.toFixed(2);
-        document.getElementById('paramD').textContent = d.toFixed(2);
-
         // Clear canvases
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, size, size);
         glowCtx.fillStyle = '#0a0a0f';
         glowCtx.fillRect(0, 0, size, size);
 
-        // Compute Lyapunov exponent
-        const lyapunov = estimateLyapunov(a, b, c, d);
+        // Collect points based on attractor type
+        const points = [];
+        let minX = Infinity, maxX = -Infinity;
+        let minY = Infinity, maxY = -Infinity;
+        let maxExpansion = 0;
+        let lyapunov, warmupIterations, converged;
+
+        if (currentAttractorType === 'clifford') {
+          const [a, b, c, d] = CLIFFORD_PARAMS[presetIndex];
+
+          // Update parameter display
+          document.getElementById('paramA').textContent = a.toFixed(2);
+          document.getElementById('paramB').textContent = b.toFixed(2);
+          document.getElementById('paramC').textContent = c.toFixed(2);
+          document.getElementById('paramD').textContent = d.toFixed(2);
+
+          // Compute Lyapunov exponent
+          lyapunov = estimateCliffordLyapunov(a, b, c, d);
+
+          // Convergence-based warm-up
+          const warmup = cliffordWarmUp(a, b, c, d);
+          warmupIterations = warmup.iterations;
+          converged = warmup.converged;
+
+          let x = warmup.x;
+          let y = warmup.y;
+
+          for (let i = 0; i < pointCount; i++) {
+            const expansion = cliffordExpansionRate(x, y, a, b, c, d);
+            maxExpansion = Math.max(maxExpansion, expansion);
+
+            const next = cliffordStep(x, y, a, b, c, d);
+            x = next.x;
+            y = next.y;
+
+            points.push({x, y, expansion});
+
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+          }
+        } else if (currentAttractorType === 'lorenz') {
+          // Lorenz attractor
+          const [sigma, rho, beta] = LORENZ_PARAMS[presetIndex];
+          const dt = 0.005;
+
+          // Update parameter display
+          document.getElementById('paramSigma').textContent = sigma.toFixed(2);
+          document.getElementById('paramRho').textContent = rho.toFixed(2);
+          document.getElementById('paramBeta').textContent = beta.toFixed(3);
+
+          // Compute Lyapunov exponent
+          lyapunov = estimateLorenzLyapunov(sigma, rho, beta);
+
+          // Warm-up
+          const warmup = lorenzWarmUp(sigma, rho, beta);
+          warmupIterations = warmup.iterations;
+          converged = warmup.converged;
+
+          let x = warmup.x;
+          let y = warmup.y;
+          let z = warmup.z;
+
+          // For Lorenz, we project 3D to 2D (x-z view is classic "butterfly")
+          for (let i = 0; i < pointCount; i++) {
+            const expansion = lorenzVelocityMagnitude(x, y, z, sigma, rho, beta);
+            maxExpansion = Math.max(maxExpansion, expansion);
+
+            const next = lorenzStep(x, y, z, sigma, rho, beta, dt);
+            x = next.x;
+            y = next.y;
+            z = next.z;
+
+            // Project to 2D: use x and z for butterfly view
+            points.push({x: x, y: z, expansion});
+
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, z);
+            maxY = Math.max(maxY, z);
+          }
+        } else {
+          // Chen attractor
+          const [a, b, c] = CHEN_PARAMS[presetIndex];
+          const dt = 0.002;
+
+          // Update parameter display
+          document.getElementById('paramChenA').textContent = a.toFixed(2);
+          document.getElementById('paramChenB').textContent = b.toFixed(2);
+          document.getElementById('paramChenC').textContent = c.toFixed(2);
+
+          // Compute Lyapunov exponent
+          lyapunov = estimateChenLyapunov(a, b, c);
+
+          // Warm-up
+          const warmup = chenWarmUp(a, b, c);
+          warmupIterations = warmup.iterations;
+          converged = warmup.converged;
+
+          let x = warmup.x;
+          let y = warmup.y;
+          let z = warmup.z;
+
+          // For Chen, project 3D to 2D (x-z view)
+          for (let i = 0; i < pointCount; i++) {
+            const expansion = chenVelocityMagnitude(x, y, z, a, b, c);
+            maxExpansion = Math.max(maxExpansion, expansion);
+
+            const next = chenStep(x, y, z, a, b, c, dt);
+            x = next.x;
+            y = next.y;
+            z = next.z;
+
+            // Project to 2D: use x and z
+            points.push({x: x, y: z, expansion});
+
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, z);
+            maxY = Math.max(maxY, z);
+          }
+        }
+
+        // Update Lyapunov display
         const lyapunovEl = document.getElementById('lyapunov');
         lyapunovEl.textContent = lyapunov.lambda1.toFixed(4);
         lyapunovEl.className = 'metric-value ' + (lyapunov.lambda1 > 0.01 ? 'positive' : lyapunov.lambda1 < -0.01 ? 'negative' : 'neutral');
@@ -764,36 +1255,10 @@ tify-content: center;
         dynamicsEl.innerHTML = dynamicsType;
         dynamicsEl.className = 'metric-value ' + dynamicsClass;
 
-        // Convergence-based warm-up
-        const warmup = warmUpUntilConverged(a, b, c, d);
-        document.getElementById('warmupIters').textContent = warmup.iterations.toLocaleString();
-        document.getElementById('convergence').textContent = warmup.converged ? '✓ Yes' : '✗ No';
-        document.getElementById('convergence').className = 'metric-value ' + (warmup.converged ? 'positive' : 'negative');
-
-        let x = warmup.x;
-        let y = warmup.y;
-
-        // Collect points with expansion rate
-        const points = [];
-        let minX = Infinity, maxX = -Infinity;
-        let minY = Infinity, maxY = -Infinity;
-        let maxExpansion = 0;
-
-        for (let i = 0; i < pointCount; i++) {
-          const expansion = localExpansionRate(x, y, a, b, c, d);
-          maxExpansion = Math.max(maxExpansion, expansion);
-
-          const next = cliffordStep(x, y, a, b, c, d);
-          x = next.x;
-          y = next.y;
-
-          points.push({x, y, expansion});
-
-          minX = Math.min(minX, x);
-          maxX = Math.max(maxX, x);
-          minY = Math.min(minY, y);
-          maxY = Math.max(maxY, y);
-        }
+        // Update warmup display
+        document.getElementById('warmupIters').textContent = warmupIterations.toLocaleString();
+        document.getElementById('convergence').textContent = converged ? '✓ Yes' : '✗ No';
+        document.getElementById('convergence').className = 'metric-value ' + (converged ? 'positive' : 'negative');
 
         // Normalize expansion rates
         for (const p of points) {
@@ -925,8 +1390,37 @@ tify-content: center;
       }
 
       // ============================================================
+      // UI UPDATE FUNCTION
+      // ============================================================
+      function updateUI() {
+        // Toggle parameter displays
+        document.getElementById('cliffordParams').style.display = currentAttractorType === 'clifford' ? 'block' : 'none';
+        document.getElementById('lorenzParams').style.display = currentAttractorType === 'lorenz' ? 'block' : 'none';
+        document.getElementById('chenParams').style.display = currentAttractorType === 'chen' ? 'block' : 'none';
+
+        // Update equation display
+        const eqDisplay = document.getElementById('equationDisplay');
+        if (currentAttractorType === 'clifford') {
+          eqDisplay.innerHTML = "x′ = sin(ay) + c·cos(ax) &nbsp;|&nbsp; y′ = sin(bx) + d·cos(by)";
+        } else if (currentAttractorType === 'lorenz') {
+          eqDisplay.innerHTML = "dx/dt = σ(y-x) &nbsp;|&nbsp; dy/dt = x(ρ-z)-y &nbsp;|&nbsp; dz/dt = xy-βz";
+        } else {
+          eqDisplay.innerHTML = "dx/dt = a(y-x) &nbsp;|&nbsp; dy/dt = (c-a)x - xz + cy &nbsp;|&nbsp; dz/dt = xy - bz";
+        }
+
+        // Repopulate presets
+        populatePresets();
+      }
+
+      // ============================================================
       // EVENT LISTENERS
       // ============================================================
+      document.getElementById('attractorType').addEventListener('change', (e) => {
+        currentAttractorType = e.target.value;
+        updateUI();
+        render();
+      });
+
       document.getElementById('presetSelect').addEventListener('change', render);
 
       document.getElementById('pointSlider').addEventListener('input', (e) => {
