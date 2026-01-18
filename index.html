@@ -61,10 +61,15 @@
       justify-content: center;
     }
 
-    canvas {
+    #mainCanvas {
       max-width: 100%;
       max-height: 100%;
       border-radius: 2px;
+      transition: opacity 0.3s ease;
+    }
+
+    #mainCanvas.rendering {
+      opacity: 0.3;
     }
 
     #glowCanvas, #kdeCanvas {
@@ -1545,15 +1550,30 @@
       }
 
       // ============================================================
+      // RENDER WITH TRANSITION
+      // Fade out, render, fade in for smooth preset switching
+      // ============================================================
+      function renderWithTransition() {
+        const canvas = document.getElementById('mainCanvas');
+        canvas.classList.add('rendering');
+
+        // Wait for fade out, then render, then fade in
+        setTimeout(() => {
+          render();
+          canvas.classList.remove('rendering');
+        }, 300);
+      }
+
+      // ============================================================
       // EVENT LISTENERS
       // ============================================================
       document.getElementById('attractorType').addEventListener('change', (e) => {
         currentAttractorType = e.target.value;
         updateUI();
-        render();
+        renderWithTransition();
       });
 
-      document.getElementById('presetSelect').addEventListener('change', render);
+      document.getElementById('presetSelect').addEventListener('change', renderWithTransition);
 
       document.getElementById('pointSlider').addEventListener('input', (e) => {
         document.getElementById('pointValue').textContent = parseInt(e.target.value).toLocaleString();
