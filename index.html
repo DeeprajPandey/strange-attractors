@@ -1,0 +1,958 @@
+tify-content: center;
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clifford Attractor — Mathematically Rigorous Visualization</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0a0f;
+      color: #e0e0e0;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 400;
+      margin-bottom: 0.25rem;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.75rem;
+      color: #666;
+      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.7rem;
+      color: #888;
+      margin-bottom: 0.4rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 3px;
+      -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      background: #fff;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .value-display {
+      font-size: 0.75rem;
+      color: #aaa;
+      margin-top: 0.3rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    select {
+      width: 100%;
+      padding: 0.5rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      color: #fff;
+      font-size: 0.8rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    select option {
+      background: #1a1a2e;
+    }
+
+    /* Mathematical metrics panel */
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .metric {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 4px;
+      padding: 0.6rem 0.75rem;
+    }
+
+    .metric-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #555;
+      margin-bottom: 0.25rem;
+    }
+
+    .metric-value {
+      font-size: 1rem;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-value.positive {
+      color: #4ade80;
+    }
+
+    .metric-value.negative {
+      color: #f87171;
+    }
+
+    .metric-value.neutral {
+      color: #facc15;
+    }
+
+    .metric-unit {
+      font-size: 0.65rem;
+      color: #666;
+      margin-left: 0.25rem;
+    }
+
+    .equation {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 4px;
+      padding: 0.75rem;
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: #888;
+      line-height: 1.6;
+    }
+
+    .equation .var {
+      color: #c4b5fd;
+    }
+
+    .equation .param {
+      color: #fcd34d;
+    }
+
+    .status {
+      font-size: 0.7rem;
+      color: #666;
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.3rem;
+    }
+
+    .status-value {
+      color: #888;
+    }
+
+    .chaotic-indicator {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+
+    .chaotic-indicator.chaotic {
+      background: #4ade80;
+    }
+
+    .chaotic-indicator.periodic {
+      background: #f87171;
+    }
+
+    .chaotic-indicator.quasi {
+      background: #facc15;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Clifford Strange Attractor</h1>
+  <p class="subtitle">x′ = sin(ay) + c·cos(ax) &nbsp;|&nbsp; y′ = sin(bx) + d·cos(by)</p>
+
+  <div class="container">
+    <div class="canvas-wrapper">
+      <canvas id="mainCanvas" width="
+      align-items: flex-start;520" height="520"></canvas>
+      <canvas id="glowCanvas" width="520" height="520" style="display: none;"></canvas>
+      <canvas id="kdeCanvas" width="520" height="520" style="display: none;"></canvas>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      <div class="panel">
+        <div class="panel-title">Parameters</div>
+
+        <div class="control-group">
+          <label>Attractor Preset</label>
+          <select id="presetSelect"></select>
+        </div>
+
+        <div class="equation">
+          <span class="param">a</span> = <span id="paramA">-1.4</span>,
+          <span class="param">b</span> = <span id="paramB">1.6</span>,
+          <span class="param">c</span> = <span id="paramC">1.0</span>,
+          <span class="param">d</span> = <span id="paramD">0.7</span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Lyapunov λ₁</div>
+            <div class="metric-value" id="lyapunov">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Correlation Dim D₂</div>
+            <div class="metric-value" id="dimension">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Dynamics</div>
+            <div class="metric-value" id="dynamics">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Convergence</div>
+            <div class="metric-value" id="convergence">—</di } .canvas-wrapper { position: relative; } canvas {
+                border-radius: 4px; box-shadow: 0 4px 32px rgba(100, 50, 150, 0.3); } .panel { background: rgba(255,
+                255, 255, 0.03); border-radius: 8px; padding: 1.25rem; min-width: 300px; border: 1px solid rgba(255,
+                255, 255, 0.08); } .panel-title { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em;
+                color: #555; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(255, 255, 255,
+                0.06); } .control-group { v>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Visualization</div>
+
+          <div class="control-group">
+            <label>Sample Points</label>
+            <input type="range" id="pointSlider" min="20000" max="200000" value="80000" step="10000">
+            <div class="value-display" id="pointValue">80,000</div>
+          </div>
+
+          <div class="control-group">
+            <label>KDE Bandwidth σ</label>
+            <input type="range" id="bandwidthSlider" min="0.5" max="3" value="1.2" step="0.1">
+            <div class="value-display" id="bandwidthValue">1.2 px</div>
+          </div>
+
+          <div class="control-group">
+            <label>Bloom Intensity</label>
+            <input type="range" id="bloomSlider" min="0" max="100" value="40">
+            <div class="value-display" id="bloomValue">40%</div>
+          </div>
+
+          <div class="control-group">
+            <label>Color: Expansion Rate vs Density</label>
+            <input type="range" id="colorMixSlider" min="0" max="100" value="50">
+            <div class="value-display" id="colorMixValue">50% / 50%</div>
+          </div>
+
+          <div class="status">
+            <div class="status-row">
+              <span>Render time</span>
+              <span class="status-value" id="renderTime">—</span>
+            </div>
+            <div class="status-row">
+              <span>Warm-up iterations</span>
+              <span class="status-value" id="warmupIters">—</span>
+            </div>
+            <div class="status-row">
+              <span>Max density</span>
+              <span class="status-value" id="maxDensity">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // ATTRACTOR PARAMETERS
+      // Each entry: [a, b, c, d, name]
+      // ============================================================
+      const ATTRACTOR_PARAMS = [
+        [-1.4, 1.6, 1.0, 0.7, "Classic Butterfly"],
+        [1.7, 1.7, 0.6, 1.2, "Symmetric Spiral"],
+        [-1.7, 1.8, -1.9, -0.4, "Dense Filaments"],
+        [1.5, -1.8, 1.6, 0.9, "Folded Structure"],
+        [-1.8, -2.0, -0.5, -0.9, "Tight Vortex"],
+        [1.1, -1.3, -1.5, -1.5, "Sparse Web"],
+        [-1.2, 1.9, -0.8, 1.2, "Petal Formation"],
+        [1.8, -1.5, 0.9, -1.4, "Wave Pattern"],
+        [-1.6, 1.4, 1.8, 0.5, "Tendril Cloud"],
+        [1.3, 1.7, -1.4, 0.8, "Nautilus Curve"],
+        [-1.9, -1.9, 1.2, -1.1, "Chaotic Basin"],
+        [1.4, -1.6, -1.2, 1.6, "Bloom Structure"],
+      ];
+
+      // Populate preset dropdown
+      const presetSelect = document.getElementById('presetSelect');
+      ATTRACTOR_PARAMS.forEach((p, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${i + 1}. ${p[4]}`;
+        presetSelect.appendChild(opt);
+      });
+
+      // ============================================================
+      // CLIFFORD MAP
+      // ============================================================
+      function cliffordStep(x, y, a, b, c, d) {
+        return {
+          x: Math.sin(a * y) + c * Math.cos(a * x),
+          y: Math.sin(b * x) + d * Math.cos(b * y)
+        };
+      }
+
+      // ============================================================
+      // JACOBIAN OF THE CLIFFORD MAP
+      // J = [ ∂x'/∂x  ∂x'/∂y ]   =  [ -ac·sin(ax)   a·cos(ay) ]
+      //     [ ∂y'/∂x  ∂y'/∂y ]      [  b·cos(bx)  -bd·sin(by) ]
+      // ============================================================
+      function jacobian(x, y, a, b, c, d) {
+        return [
+          [-a * c * Math.sin(a * x), a * Math.cos(a * y)],
+          [b * Math.cos(b * x), -b * d * Math.sin(b * y)]
+        ];
+      }
+
+      // Matrix multiplication for 2x2
+      function matMul(A, B) {
+        return [
+          [A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]],
+          [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]
+        ];
+      }
+
+      // Frobenius norm of 2x2 matrix
+      function matNorm(A) {
+        return Math.sqrt(A[0][0] ** 2 + A[0][1] ** 2 + A[1][0] ** 2 + A[1][1] ** 2);
+      }
+
+      // ============================================================
+      // LYAPUNOV EXPONENT ESTIMATION
+      // Using QR decomposition method for stability
+      // ============================================================
+      function estimateLyapunov(a, b, c, d, iterations = 15000) {
+        let x = 0.1, y = 0.1;
+
+        // Warm up
+        for (let i = 0; i < 1000; i++) {
+          const next = cliffordStep(x, y, a, b, c, d);
+          x = next.x;
+          y = next.y;
+        }
+
+        // Initialize orthonormal frame
+        let v1 = [1, 0];
+        let v2 = [0, 1];
+
+        let lyapunov1 = 0;
+        let lyapunov2 = 0;
+
+        for (let i = 0; i < iterations; i++) {
+          const J = jacobian(x, y, a, b, c, d);
+
+          // Apply Jacobian to vectors
+          const w1 = [
+            J[0][0] * v1[0] + J[0][1] * v1[1],
+            J[1][0] * v1[0] + J[1][1] * v1[1]
+          ];
+          const w2 = [
+            J[0][0] * v2[0] + J[0][1] * v2[1],
+            J[1][0] * v2[0] + J[1][1] * v2[1]
+          ];
+
+          // Gram-Schmidt orthonormalization
+          const norm1 = Math.sqrt(w1[0] ** 2 + w1[1] ** 2);
+          v1 = [w1[0] / norm1, w1[1] / norm1];
+
+          const dot = w2[0] * v1[0] + w2[1] * v1[1];
+          const u2 = [w2[0] - dot * v1[0], w2[1] - dot * v1[1]];
+          const norm2 = Math.sqrt(u2[0] ** 2 + u2[1] ** 2);
+          v2 = [u2[0] / norm2, u2[1] / norm2];
+
+          lyapunov1 += Math.log(norm1);
+          lyapunov2 += Math.log(norm2);
+
+          // Step the map
+          const next = cliffordStep(x, y, a, b, c, d);
+          x = next.x;
+          y = next.y;
+        }
+
+        return {
+          lambda1: lyapunov1 / iterations,
+          lambda2: lyapunov2 / iterations
+        };
+      }
+
+      // ============================================================
+      // LOCAL EXPANSION RATE
+      // Computed as the largest singular value of the Jacobian
+      // ============================================================
+      function localExpansionRate(x, y, a, b, c, d) {
+        const J = jacobian(x, y, a, b, c, d);
+
+        // For 2x2: largest singular value from J^T J eigenvalues
+        // J^T J = [[j11² + j21², j11·j12 + j21·j22],
+        //          [j11·j12 + j21·j22, j12² + j22²]]
+        const j11 = J[0][0], j12 = J[0][1], j21 = J[1][0], j22 = J[1][1];
+
+        const a11 = j11 * j11 + j21 * j21;
+        const a12 = j11 * j12 + j21 * j22;
+        const a22 = j12 * j12 + j22 * j22;
+
+        // Eigenvalues of symmetric 2x2
+        const trace = a11 + a22;
+        const det = a11 * a22 - a12 * a12;
+        const discriminant = Math.sqrt(Math.max(0, trace * trace - 4 * det));
+
+        const eigenMax = (trace + discriminant) / 2;
+        return Math.sqrt(Math.max(0, eigenMax));
+      }
+
+      // ============================================================
+      // CORRELATION DIMENSION D₂
+      // Using the Grassberger-Procaccia algorithm
+      // ============================================================
+      function correlationDimension(points, numSamples = 2000) {
+        const n = points.length;
+        if (n < 100) return NaN;
+
+        // Sample points for efficiency
+        const sampleSize = Math.min(numSamples, n);
+        const samples = [];
+        for (let i = 0; i < sampleSize; i++) {
+          samples.push(points[Math.floor(Math.random() * n)]);
+        }
+
+        // Compute all pairwise distances
+        const distances = [];
+        for (let i = 0; i < sampleSize; i++) {
+          for (let j = i + 1; j < sampleSize; j++) {
+            const dx = samples[i].x - samples[j].x;
+            const dy = samples[i].y - samples[j].y;
+            distances.push(Math.sqrt(dx * dx + dy * dy));
+          }
+        }
+        distances.sort((a, b) => a - b);
+
+        // Compute correlation sum C(r) for range of r
+        const numPairs = distances.length;
+        const rMin = distances[Math.floor(numPairs * 0.01)] || 0.001;
+        const rMax = distances[Math.floor(numPairs * 0.5)];
+
+        if (rMin <= 0 || rMax <= rMin) return NaN;
+
+        const numBins = 20;
+        const logRs = [];
+        const logCs = [];
+
+        for (let i = 0; i < numBins; i++) {
+          const logR = Math.log(rMin) + (Math.log(rMax) - Math.log(rMin)) * i / (numBins - 1);
+          const r = Math.exp(logR);
+
+          // Count pairs with distance < r (binary search)
+          let low = 0, high = numPairs;
+          while (low < high) {
+            const mid = (low + high) >> 1;
+            if (distances[mid] < r) low = mid + 1;
+            else high = mid;
+          }
+
+          const count = low;
+          if (count > 0) {
+            logRs.push(logR);
+            logCs.push(Math.log(count / numPairs));
+          }
+        }
+
+        // Linear regression in scaling region
+        if (logRs.length < 5) return NaN;
+
+        // Use middle 60% to avoid boundary effects
+        const start = Math.floor(logRs.length * 0.2);
+        const end = Math.floor(logRs.length * 0.8);
+
+        let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+        let count = 0;
+
+        for (let i = start; i < end; i++) {
+          sumX += logRs[i];
+          sumY += logCs[i];
+          sumXY += logRs[i] * logCs[i];
+          sumX2 += logRs[i] * logRs[i];
+          count++;
+        }
+
+        const slope = (count * sumXY - sumX * sumY) / (count * sumX2 - sumX * sumX);
+        return slope;
+      }
+
+      // ============================================================
+      // CONVERGENCE-BASED WARM-UP
+      // Iterate until trajectory is within attractor's basin
+      // ============================================================
+      function warmUpUntilConverged(a, b, c, d, maxIter = 50000, windowSize = 100, tolerance = 0.001) {
+        let x = 0.5, y = 0.5;  // Start away from typical attractor region
+
+        // First, do a preliminary run to estimate attractor bounds
+        let tempX = 0.1, tempY = 0.1;
+        let minX = Infinity, maxX = -Infinity;
+        let minY = Infinity, maxY = -Infinity;
+
+        for (let i = 0; i < 5000; i++) {
+          const next = cliffordStep(tempX, tempY, a, b, c, d);
+          tempX = next.x;
+          tempY = next.y;
+          if (i > 500) {
+            minX = Math.min(minX, tempX);
+            maxX = Math.max(maxX, tempX);
+            minY = Math.min(minY, tempY);
+            maxY = Math.max(maxY, tempY);
+          }
+        }
+
+        const rangeX = maxX - minX;
+        const rangeY = maxY - minY;
+
+        // Now iterate from starting point until we're consistently in bounds
+        const recentX = [];
+        const recentY = [];
+
+        let iterations = 0;
+        let converged = false;
+
+        while (iterations < maxIter && !converged) {
+          const next = cliffordStep(x, y, a, b, c, d);
+          x = next.x;
+          y = next.y;
+          iterations++;
+
+          recentX.push(x);
+          recentY.push(y);
+
+          if (recentX.length > windowSize) {
+            recentX.shift();
+            recentY.shift();
+
+            // Check if all recent points are within attractor bounds (with margin)
+            const margin = 0.1;
+            const allInBounds = recentX.every((px, i) =>
+              px >= minX - margin * rangeX && px <= maxX + margin * rangeX &&
+              recentY[i] >= minY - margin * rangeY && recentY[i] <= maxY + margin * rangeY
+            );
+
+            if (allInBounds) {
+              // Also check variance has stabilized
+              const meanX = recentX.reduce((a, b) => a + b) / windowSize;
+              const meanY = recentY.reduce((a, b) => a + b) / windowSize;
+              const varX = recentX.reduce((a, b) => a + (b - meanX) ** 2, 0) / windowSize;
+              const varY = recentY.reduce((a, b) => a + (b - meanY) ** 2, 0) / windowSize;
+
+              // Variance should be non-trivial (not stuck at fixed point)
+              if (varX > tolerance && varY > tolerance) {
+                converged = true;
+              }
+            }
+          }
+        }
+
+        return {x, y, iterations, converged};
+      }
+
+      // ============================================================
+      // KERNEL DENSITY ESTIMATION
+      // Gaussian kernel with specified bandwidth
+      // ============================================================
+      function addKernelDensity(buffer, size, px, py, weight, bandwidth) {
+        const radius = Math.ceil(bandwidth * 3);
+        const sigma2 = bandwidth * bandwidth;
+        const norm = 1 / (2 * Math.PI * sigma2);
+
+        const pxInt = Math.floor(px);
+        const pyInt = Math.floor(py);
+
+        for (let dy = -radius; dy <= radius; dy++) {
+          const ny = pyInt + dy;
+          if (ny < 0 || ny >= size) continue;
+
+          for (let dx = -radius; dx <= radius; dx++) {
+            const nx = pxInt + dx;
+            if (nx < 0 || nx >= size) continue;
+
+            const dist2 = (px - nx) ** 2 + (py - ny) ** 2;
+            const kernelWeight = norm * Math.exp(-dist2 / (2 * sigma2));
+            buffer[ny * size + nx] += weight * kernelWeight;
+          }
+        }
+      }
+
+      // ============================================================
+      // COLORMAP: Magma-inspired
+      // ============================================================
+      function magmaColormap(t) {
+        t = Math.max(0, Math.min(1, t));
+
+        // Control points for magma
+        const colors = [
+          [0, 0, 4],
+          [40, 11, 84],
+          [101, 21, 110],
+          [159, 42, 99],
+          [212, 72, 66],
+          [245, 125, 21],
+          [250, 193, 39],
+          [252, 255, 164]
+        ];
+
+        const idx = t * (colors.length - 1);
+        const i = Math.floor(idx);
+        const f = idx - i;
+
+        if (i >= colors.length - 1) return colors[colors.length - 1];
+
+        return [
+          Math.round(colors[i][0] + f * (colors[i + 1][0] - colors[i][0])),
+          Math.round(colors[i][1] + f * (colors[i + 1][1] - colors[i][1])),
+          Math.round(colors[i][2] + f * (colors[i + 1][2] - colors[i][2]))
+        ];
+      }
+
+      // ============================================================
+      // SEPARABLE GAUSSIAN BLUR (much faster than box blur)
+      // ============================================================
+      function gaussianBlur(imageData, radius) {
+        const {data, width, height} = imageData;
+        const kernel = [];
+        const sigma = radius / 2;
+        let sum = 0;
+
+        for (let i = -radius; i <= radius; i++) {
+          const val = Math.exp(-(i * i) / (2 * sigma * sigma));
+          kernel.push(val);
+          sum += val;
+        }
+        for (let i = 0; i < kernel.length; i++) kernel[i] /= sum;
+
+        const temp = new Float32Array(width * height * 4);
+
+        // Horizontal pass
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            let r = 0, g = 0, b = 0, a = 0;
+            for (let k = -radius; k <= radius; k++) {
+              const sx = Math.min(width - 1, Math.max(0, x + k));
+              const idx = (y * width + sx) * 4;
+              const w = kernel[k + radius];
+              r += data[idx] * w;
+              g += data[idx + 1] * w;
+              b += data[idx + 2] * w;
+              a += data[idx + 3] * w;
+            }
+            const idx = (y * width + x) * 4;
+            temp[idx] = r;
+            temp[idx + 1] = g;
+            temp[idx + 2] = b;
+            temp[idx + 3] = a;
+          }
+        }
+
+        // Vertical pass
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            let r = 0, g = 0, b = 0, a = 0;
+            for (let k = -radius; k <= radius; k++) {
+              const sy = Math.min(height - 1, Math.max(0, y + k));
+              const idx = (sy * width + x) * 4;
+              const w = kernel[k + radius];
+              r += temp[idx] * w;
+              g += temp[idx + 1] * w;
+              b += temp[idx + 2] * w;
+              a += temp[idx + 3] * w;
+            }
+            const idx = (y * width + x) * 4;
+            data[idx] = r;
+            data[idx + 1] = g;
+            data[idx + 2] = b;
+            data[idx + 3] = a;
+          }
+        }
+      }
+
+      // ============================================================
+      // MAIN RENDER FUNCTION
+      // ============================================================
+      function render() {
+        const startTime = performance.now();
+
+        const canvas = document.getElementById('mainCanvas');
+        const glowCanvas = document.getElementById('glowCanvas');
+        const ctx = canvas.getContext('2d');
+        const glowCtx = glowCanvas.getContext('2d');
+
+        const size = canvas.width;
+        const presetIndex = parseInt(document.getElementById('presetSelect').value);
+        const pointCount = parseInt(document.getElementById('pointSlider').value);
+        const bandwidth = parseFloat(document.getElementById('bandwidthSlider').value);
+        const bloomIntensity = parseInt(document.getElementById('bloomSlider').value) / 100;
+        const colorMix = parseInt(document.getElementById('colorMixSlider').value) / 100;
+
+        const [a, b, c, d, name] = ATTRACTOR_PARAMS[presetIndex];
+
+        // Update parameter display
+        document.getElementById('paramA').textContent = a.toFixed(2);
+        document.getElementById('paramB').textContent = b.toFixed(2);
+        document.getElementById('paramC').textContent = c.toFixed(2);
+        document.getElementById('paramD').textContent = d.toFixed(2);
+
+        // Clear canvases
+        ctx.fillStyle = '#0a0a0f';
+        ctx.fillRect(0, 0, size, size);
+        glowCtx.fillStyle = '#0a0a0f';
+        glowCtx.fillRect(0, 0, size, size);
+
+        // Compute Lyapunov exponent
+        const lyapunov = estimateLyapunov(a, b, c, d);
+        const lyapunovEl = document.getElementById('lyapunov');
+        lyapunovEl.textContent = lyapunov.lambda1.toFixed(4);
+        lyapunovEl.className = 'metric-value ' + (lyapunov.lambda1 > 0.01 ? 'positive' : lyapunov.lambda1 < -0.01 ? 'negative' : 'neutral');
+
+        // Determine dynamics type
+        const dynamicsEl = document.getElementById('dynamics');
+        let dynamicsType, dynamicsClass;
+        if (lyapunov.lambda1 > 0.01) {
+          dynamicsType = '● Chaotic';
+          dynamicsClass = 'positive';
+        } else if (lyapunov.lambda1 < -0.01) {
+          dynamicsType = '● Periodic';
+          dynamicsClass = 'negative';
+        } else {
+          dynamicsType = '● Quasi-periodic';
+          dynamicsClass = 'neutral';
+        }
+        dynamicsEl.innerHTML = dynamicsType;
+        dynamicsEl.className = 'metric-value ' + dynamicsClass;
+
+        // Convergence-based warm-up
+        const warmup = warmUpUntilConverged(a, b, c, d);
+        document.getElementById('warmupIters').textContent = warmup.iterations.toLocaleString();
+        document.getElementById('convergence').textContent = warmup.converged ? '✓ Yes' : '✗ No';
+        document.getElementById('convergence').className = 'metric-value ' + (warmup.converged ? 'positive' : 'negative');
+
+        let x = warmup.x;
+        let y = warmup.y;
+
+        // Collect points with expansion rate
+        const points = [];
+        let minX = Infinity, maxX = -Infinity;
+        let minY = Infinity, maxY = -Infinity;
+        let maxExpansion = 0;
+
+        for (let i = 0; i < pointCount; i++) {
+          const expansion = localExpansionRate(x, y, a, b, c, d);
+          maxExpansion = Math.max(maxExpansion, expansion);
+
+          const next = cliffordStep(x, y, a, b, c, d);
+          x = next.x;
+          y = next.y;
+
+          points.push({x, y, expansion});
+
+          minX = Math.min(minX, x);
+          maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+
+        // Normalize expansion rates
+        for (const p of points) {
+          p.expansion = Math.min(1, p.expansion / maxExpansion);
+        }
+
+        // Compute correlation dimension
+        const D2 = correlationDimension(points);
+        document.getElementById('dimension').textContent = isNaN(D2) ? '—' : D2.toFixed(3);
+
+        // Calculate scaling
+        const padding = size * 0.06;
+        const availableSize = size - padding * 2;
+        const rangeX = maxX - minX || 1;
+        const rangeY = maxY - minY || 1;
+        const scale = Math.min(availableSize / rangeX, availableSize / rangeY);
+
+        const centerX = size / 2;
+        const centerY = size / 2;
+        const offsetX = (minX + maxX) / 2;
+        const offsetY = (minY + maxY) / 2;
+
+        // Create KDE density buffer
+        const densityBuffer = new Float32Array(size * size);
+        const expansionBuffer = new Float32Array(size * size);
+        const countBuffer = new Uint32Array(size * size);
+
+        // Accumulate with KDE
+        for (const point of points) {
+          const px = centerX + (point.x - offsetX) * scale;
+          const py = centerY + (point.y - offsetY) * scale;
+
+          if (px >= 0 && px < size && py >= 0 && py < size) {
+            addKernelDensity(densityBuffer, size, px, py, 1, bandwidth);
+
+            // Also accumulate expansion for averaging
+            const idx = Math.floor(py) * size + Math.floor(px);
+            expansionBuffer[idx] += point.expansion;
+            countBuffer[idx] += 1;
+          }
+        }
+
+        // Average expansion rates
+        for (let i = 0; i < expansionBuffer.length; i++) {
+          if (countBuffer[i] > 0) {
+            expansionBuffer[i] /= countBuffer[i];
+          }
+        }
+
+        // Find max density
+        let maxDensity = 0;
+        for (let i = 0; i < densityBuffer.length; i++) {
+          maxDensity = Math.max(maxDensity, densityBuffer[i]);
+        }
+        document.getElementById('maxDensity').textContent = maxDensity.toFixed(2);
+
+        // Render to glow canvas
+        const glowImageData = glowCtx.createImageData(size, size);
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const idx = y * size + x;
+            const density = densityBuffer[idx];
+
+            if (density > 0) {
+              // Log scale for density
+              const normalizedDensity = Math.log(density + 1) / Math.log(maxDensity + 1);
+              const expansion = expansionBuffer[idx];
+
+              // Mix expansion rate and density for color
+              const colorT = expansion * colorMix + normalizedDensity * (1 - colorMix);
+              const [r, g, b] = magmaColormap(colorT);
+
+              const brightness = Math.pow(normalizedDensity, 0.6);
+
+              const pixelIdx = idx * 4;
+              glowImageData.data[pixelIdx] = Math.min(255, r * brightness * 1.8);
+              glowImageData.data[pixelIdx + 1] = Math.min(255, g * brightness * 1.8);
+              glowImageData.data[pixelIdx + 2] = Math.min(255, b * brightness * 1.8);
+              glowImageData.data[pixelIdx + 3] = Math.min(255, brightness * 255);
+            }
+          }
+        }
+
+        // Apply bloom
+        if (bloomIntensity > 0) {
+          const blurRadius = Math.max(1, Math.floor(4 * bloomIntensity));
+          gaussianBlur(glowImageData, blurRadius);
+        }
+
+        glowCtx.putImageData(glowImageData, 0, 0);
+
+        // Render points with additive blending
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (const point of points) {
+          const px = centerX + (point.x - offsetX) * scale;
+          const py = centerY + (point.y - offsetY) * scale;
+
+          const colorT = point.expansion * colorMix + 0.3 * (1 - colorMix);
+          const [r, g, b] = magmaColormap(colorT);
+
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.06)`;
+          ctx.beginPath();
+          ctx.arc(px, py, 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Composite glow
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.7 * bloomIntensity;
+        ctx.drawImage(glowCanvas, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+
+        // Vignette
+        const gradient = ctx.createRadialGradient(
+          centerX, centerY, 0,
+          centerX, centerY, size * 0.7
+        );
+        gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        gradient.addColorStop(0.8, 'rgba(0, 0, 0, 0)');
+        gradient.addColorStop(1, 'rgba(0, 0, 0, 0.6)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, size, size);
+
+        const endTime = performance.now();
+        document.getElementById('renderTime').textContent = `${(endTime - startTime).toFixed(0)}ms`;
+      }
+
+      // ============================================================
+      // EVENT LISTENERS
+      // ============================================================
+      document.getElementById('presetSelect').addEventListener('change', render);
+
+      document.getElementById('pointSlider').addEventListener('input', (e) => {
+        document.getElementById('pointValue').textContent = parseInt(e.target.value).toLocaleString();
+      });
+      document.getElementById('pointSlider').addEventListener('change', render);
+
+      document.getElementById('bandwidthSlider').addEventListener('input', (e) => {
+        document.getElementById('bandwidthValue').textContent = e.target.value + ' px';
+      });
+      document.getElementById('bandwidthSlider').addEventListener('change', render);
+
+      document.getElementById('bloomSlider').addEventListener('input', (e) => {
+        document.getElementById('bloomValue').textContent = e.target.value + '%';
+      });
+      document.getElementById('bloomSlider').addEventListener('change', render);
+
+      document.getElementById('colorMixSlider').addEventListener('input', (e) => {
+        const v = parseInt(e.target.value);
+        document.getElementById('colorMixValue').textContent = `${v}% / ${100 - v}%`;
+      });
+      document.getElementById('colorMixSlider').addEventListener('change', render);
+
+      // Initial render
+      render();
+    </script>
+</body>
+
+</html>
