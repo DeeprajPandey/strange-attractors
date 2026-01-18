@@ -307,6 +307,20 @@
     .status-value {
       color: var(--text-secondary);
     }
+
+    .docs-link {
+      display: block;
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .docs-link:hover {
+      color: var(--accent);
+    }
   </style>
 </head>
 
@@ -441,6 +455,7 @@
         <span>Max density</span>
         <span class="status-value" id="maxDensity">—</span>
       </div>
+      <a href="docs.html" class="docs-link">About these attractors →</a>
     </footer>
   </aside>
 
