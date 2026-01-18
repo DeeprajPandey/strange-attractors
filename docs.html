@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Strange Attractors — A Visual Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <style>
+    /* ========== TUFTE-INSPIRED BASE ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #fffff8;
+      --bg-code: #f7f7f0;
+      --text: #111;
+      --text-light: #444;
+      --text-lighter: #666;
+      --accent: #8b3a3a;
+      --accent-light: #a85050;
+      --border: #ccc;
+      --border-light: #e0e0d8;
+      --transition-duration: 0.6s;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0a0a0f;
+      --bg-code: #12121a;
+      --text: #e8e8e8;
+      --text-light: #b0b0b0;
+      --text-lighter: #808080;
+      --accent: #c9a66b;
+      --accent-light: #d4b87a;
+      --border: #333;
+      --border-light: #222;
+    }
+
+    html {
+      font-size: 15px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'EB Garamond', Georgia, serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      counter-reset: sidenote-counter;
+      transition: background var(--transition-duration) ease, color var(--transition-duration) ease;
+    }
+
+    /* ========== THEME TOGGLE — LORENZ BUTTERFLY ========== */
+    .theme-toggle {
+      position: fixed;
+      top: 2rem;
+      right: 2rem;
+      width: 48px;
+      height: 48px;
+      cursor: pointer;
+      z-index: 1000;
+      perspective: 600px;
+      background: none;
+      border: none;
+      padding: 0;
+      outline: none;
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+      border-radius: 50%;
+    }
+
+    .theme-toggle:hover .lorenz-butterfly {
+      transform: scale(1.1);
+    }
+
+    .lorenz-butterfly {
+      width: 100%;
+      height: 100%;
+      transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+
+    .theme-toggle.flipped .lorenz-butterfly {
+      transform: rotateY(180deg);
+    }
+
+    .lorenz-butterfly svg {
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: var(--text-lighter);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke var(--transition-duration) ease;
+    }
+
+    .theme-toggle:hover .lorenz-butterfly svg {
+      stroke: var(--accent);
+    }
+
+    /* Smooth transitions for themed elements */
+    .equation,
+    .definition,
+    pre,
+    code,
+    .sidenote,
+    .marginnote,
+    footer.site-footer {
+      transition: background var(--transition-duration) ease,
+                  border-color var(--transition-duration) ease,
+                  color var(--transition-duration) ease;
+    }
+
+    /* ========== LAYOUT ========== */
+    article {
+      width: 87.5%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 4rem 0 6rem;
+    }
+
+    section {
+      padding-top: 1rem;
+    }
+
+    p, ol, ul, blockquote, pre, .equation {
+      width: 55%;
+    }
+
+    figure {
+      width: 55%;
+      margin: 2rem 0;
+    }
+
+    /* ========== HEADER ========== */
+    header {
+      margin-bottom: 3rem;
+    }
+
+    header .label {
+      font-variant: small-caps;
+      font-size: 1.1rem;
+      letter-spacing: 0.05em;
+      color: var(--text-lighter);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-weight: 400;
+      font-size: 3.2rem;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+    }
+
+    .subtitle {
+      font-style: italic;
+      font-size: 1.8rem;
+      color: var(--text-light);
+      margin-bottom: 1.5rem;
+    }
+
+    .back-link {
+      font-size: 1.1rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    /* ========== HEADINGS ========== */
+    h2 {
+      font-weight: 400;
+      font-size: 2.2rem;
+      font-style: italic;
+      margin-top: 4rem;
+      margin-bottom: 1.5rem;
+    }
+
+    h3 {
+      font-weight: 400;
+      font-size: 1.5rem;
+      font-style: italic;
+      margin-top: 2.5rem;
+      margin-bottom: 1rem;
+    }
+
+    /* ========== BODY TEXT ========== */
+    p {
+      margin-bottom: 1.4rem;
+      font-size: 1.4rem;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: var(--accent-light);
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      color: var(--accent);
+    }
+
+    strong {
+      font-weight: 600;
+    }
+
+    /* Tufte newthought */
+    .newthought {
+      font-variant: small-caps;
+      font-size: 1.2em;
+      letter-spacing: 0.02em;
+    }
+
+    /* ========== EPIGRAPH ========== */
+    .epigraph {
+      margin: 3rem 0;
+    }
+
+    .epigraph blockquote {
+      font-style: italic;
+      margin: 0;
+      border: none;
+      padding: 0;
+      background: none;
+    }
+
+    .epigraph blockquote footer {
+      font-style: normal;
+      font-size: 1.1rem;
+      text-align: right;
+      margin-top: 0.5rem;
+    }
+
+    /* ========== SIDENOTES & MARGIN NOTES ========== */
+    .sidenote,
+    .marginnote {
+      float: right;
+      clear: right;
+      margin-right: -60%;
+      width: 50%;
+      margin-top: 0.3rem;
+      margin-bottom: 1rem;
+      font-size: 1.1rem;
+      line-height: 1.4;
+      vertical-align: baseline;
+      position: relative;
+      color: var(--text-light);
+    }
+
+    .sidenote-number {
+      counter-increment: sidenote-counter;
+    }
+
+    .sidenote-number:after,
+    .sidenote:before {
+      font-size: 0.9rem;
+      position: relative;
+      vertical-align: baseline;
+    }
+
+    .sidenote-number:after {
+      content: counter(sidenote-counter);
+      top: -0.4rem;
+      left: 0.1rem;
+      color: var(--accent);
+    }
+
+    .sidenote:before {
+      content: counter(sidenote-counter) " ";
+      top: -0.4rem;
+      color: var(--accent);
+    }
+
+    /* Checkbox hack for mobile sidenotes */
+    input.margin-toggle {
+      display: none;
+    }
+
+    label.sidenote-number {
+      display: inline;
+      cursor: pointer;
+    }
+
+    label.margin-toggle:not(.sidenote-number) {
+      display: none;
+    }
+
+    /* ========== EQUATIONS ========== */
+    .equation {
+      margin: 2rem 0;
+      padding: 1.5rem 2rem;
+      background: var(--bg-code);
+      border-left: 3px solid var(--accent-light);
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 1.3rem;
+      line-height: 2.2;
+    }
+
+    .equation .var {
+      font-style: italic;
+    }
+
+    .equation .param {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ========== CODE ========== */
+    code {
+      font-family: Menlo, Monaco, 'Courier New', monospace;
+      font-size: 0.85em;
+      background: var(--bg-code);
+      padding: 0.15em 0.35em;
+      border-radius: 2px;
+    }
+
+    pre {
+      margin: 2rem 0;
+      padding: 1.2rem 1.5rem;
+      background: var(--bg-code);
+      border-left: 3px solid var(--border);
+      overflow-x: auto;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      font-size: 0.9rem;
+    }
+
+    /* ========== LISTS ========== */
+    ul, ol {
+      font-size: 1.4rem;
+      margin: 1.4rem 0;
+      padding-left: 2rem;
+    }
+
+    li {
+      margin-bottom: 0.5rem;
+    }
+
+    /* ========== DEFINITION BOXES ========== */
+    .definition {
+      width: 55%;
+      margin: 2rem 0;
+      padding: 1.25rem 1.5rem;
+      background: var(--bg-code);
+      border-left: 3px solid var(--accent-light);
+    }
+
+    .definition-term {
+      font-weight: 600;
+      font-size: 1.2rem;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    .definition p {
+      width: 100%;
+      font-size: 1.2rem;
+      margin-bottom: 0;
+      color: var(--text-light);
+    }
+
+    /* ========== REFERENCES ========== */
+    .references {
+      font-size: 1.2rem;
+    }
+
+    .references li {
+      margin-bottom: 1rem;
+    }
+
+    .references .author {
+      font-variant: small-caps;
+    }
+
+    .references .title {
+      font-style: italic;
+    }
+
+    /* ========== FOOTER ========== */
+    footer.site-footer {
+      width: 55%;
+      margin-top: 4rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border-light);
+      font-size: 1.1rem;
+      color: var(--text-lighter);
+    }
+
+    /* ========== FULL WIDTH ========== */
+    .fullwidth {
+      max-width: 90%;
+      width: 90%;
+    }
+
+    /* ========== MOBILE ========== */
+    @media (max-width: 960px) {
+      article {
+        width: 90%;
+        padding: 2rem 0 4rem;
+      }
+
+      p, ol, ul, blockquote, pre, figure, .equation, .definition, footer.site-footer {
+        width: 100%;
+      }
+
+      .sidenote,
+      .marginnote {
+        display: none;
+      }
+
+      label.margin-toggle:not(.sidenote-number) {
+        display: inline;
+        color: var(--accent);
+        cursor: pointer;
+      }
+
+      .margin-toggle:checked + .sidenote,
+      .margin-toggle:checked + .marginnote {
+        display: block;
+        float: left;
+        left: 1rem;
+        clear: both;
+        width: 95%;
+        margin: 1rem 2.5%;
+        position: relative;
+      }
+
+      h1 {
+        font-size: 2.4rem;
+      }
+
+      .subtitle {
+        font-size: 1.4rem;
+      }
+
+      h2 {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Lorenz Butterfly Theme Toggle -->
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle theme">
+    <div class="lorenz-butterfly">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <!-- Lorenz attractor - multiple trajectories showing strange attractor structure -->
+        <!-- Outer orbit -->
+        <path d="
+          M50 50
+          C47 45, 38 32, 28 28
+          C15 22, 4 28, 4 45
+          C4 62, 15 75, 30 75
+          C42 75, 48 62, 50 50
+          C52 62, 58 75, 70 75
+          C85 75, 96 62, 96 45
+          C96 28, 85 22, 72 28
+          C62 32, 53 45, 50 50
+        " />
+        <!-- Middle orbit -->
+        <path d="
+          M50 50
+          C47 46, 40 36, 32 33
+          C20 28, 10 34, 10 47
+          C10 60, 20 70, 32 70
+          C42 70, 48 60, 50 50
+          C52 60, 58 70, 68 70
+          C80 70, 90 60, 90 47
+          C90 34, 80 28, 68 33
+          C60 36, 53 46, 50 50
+        " />
+        <!-- Inner orbit -->
+        <path d="
+          M50 50
+          C48 47, 42 40, 36 38
+          C26 34, 18 40, 18 50
+          C18 60, 26 66, 36 64
+          C44 62, 48 56, 50 50
+          C52 56, 56 62, 64 64
+          C74 66, 82 60, 82 50
+          C82 40, 74 34, 64 38
+          C58 40, 52 47, 50 50
+        " />
+        <!-- Innermost orbit -->
+        <path d="
+          M50 50
+          C48 48, 44 44, 40 43
+          C32 40, 26 45, 26 52
+          C26 59, 32 63, 40 61
+          C46 59, 49 54, 50 50
+          C51 54, 54 59, 60 61
+          C68 63, 74 59, 74 52
+          C74 45, 68 40, 60 43
+          C56 44, 52 48, 50 50
+        " />
+        <!-- Center unstable fixed point -->
+        <circle cx="50" cy="50" r="1.5" fill="currentColor" stroke="none" />
+      </svg>
+    </div>
+  </button>
+
+  <article>
+    <header>
+      <p class="label">A Visual Guide</p>
+      <h1>Strange Attractors</h1>
+      <p class="subtitle">Chaos, beauty, and the mathematics of deterministic systems</p>
+      <a href="index.html" class="back-link">← Back to visualization</a>
+    </header>
+
+    <!-- INTRODUCTION -->
+    <section>
+      <h2>Introduction</h2>
+
+      <p>
+        <span class="newthought">In dynamical systems,</span> an attractor is a set of states toward which a system tends to evolve.
+        Drop a marble into a bowl, and it settles at the bottom—that resting point is an attractor. But some systems never settle.
+        They wander forever through a bounded region of space, never repeating, never escaping.
+      </p>
+
+      <p>
+        A <strong>strange attractor</strong> is one with fractal structure.<label for="sn-fractal" class="margin-toggle sidenote-number"></label>
+        <input type="checkbox" id="sn-fractal" class="margin-toggle"/>
+        <span class="sidenote">Fractals exhibit self-similarity: zoom in and you find structure resembling the whole, ad infinitum. This is distinct from simple geometric shapes like circles or lines.</span>
+        Zoom in, and you find ever more intricate detail. These attractors arise in chaotic systems: deterministic rules that produce unpredictable behavior.
+        The same equations, run twice with nearly identical starting points, will diverge exponentially over time.
+      </p>
+
+      <div class="epigraph">
+        <blockquote>
+          <p>Chaos: when the present determines the future, but the approximate present does not approximately determine the future.</p>
+          <footer>— Edward Lorenz</footer>
+        </blockquote>
+      </div>
+
+      <h3>Deterministic Chaos</h3>
+      <p>
+        The systems visualized here contain no randomness. Given precise initial conditions, they produce the exact same trajectory every time.
+        Yet tiny differences—a perturbation in the fifteenth decimal place—grow exponentially, making long-term prediction impossible in practice.
+      </p>
+
+      <p>
+        This sensitivity is quantified by the <strong>Lyapunov exponent</strong>.<label for="sn-lyapunov" class="margin-toggle sidenote-number"></label>
+        <input type="checkbox" id="sn-lyapunov" class="margin-toggle"/>
+        <span class="sidenote">Named after Aleksandr Lyapunov (1857–1918), who developed the mathematical theory of stability.</span>
+        A positive exponent means nearby trajectories separate exponentially—the hallmark of chaos.
+      </p>
+    </section>
+
+    <!-- THE ATTRACTORS -->
+    <section>
+      <h2>The Attractors</h2>
+
+      <h3>Clifford Attractor</h3>
+      <p>
+        <span class="newthought">The Clifford attractor</span> is a two-dimensional discrete map, discovered by Clifford Pickover.
+        Unlike continuous flows, it jumps from point to point:
+      </p>
+
+      <div class="equation">
+        <span class="var">x</span><sub>n+1</sub> = sin(<span class="param">a</span> · <span class="var">y</span><sub>n</sub>) + <span class="param">c</span> · cos(<span class="param">a</span> · <span class="var">x</span><sub>n</sub>)<br>
+        <span class="var">y</span><sub>n+1</sub> = sin(<span class="param">b</span> · <span class="var">x</span><sub>n</sub>) + <span class="param">d</span> · cos(<span class="param">b</span> · <span class="var">y</span><sub>n</sub>)
+      </div>
+
+      <p>
+        Four parameters (<span class="param">a</span>, <span class="param">b</span>, <span class="param">c</span>, <span class="param">d</span>) control the shape.
+        Small changes can dramatically alter the attractor's character—from delicate tendrils to dense clouds.
+      </p>
+
+      <h3>Lorenz Attractor</h3>
+      <p>
+        <span class="newthought">Edward Lorenz discovered</span> this attractor in 1963 while modeling atmospheric convection.
+        It became the icon of chaos theory—the famous "butterfly" whose wing-beats might seed a distant hurricane.<label for="sn-butterfly" class="margin-toggle sidenote-number"></label>
+        <input type="checkbox" id="sn-butterfly" class="margin-toggle"/>
+        <span class="sidenote">The "butterfly effect" name comes both from the attractor's shape and from Lorenz's 1972 talk: "Does the Flap of a Butterfly's Wings in Brazil Set Off a Tornado in Texas?"</span>
+      </p>
+
+      <div class="equation">
+        d<span class="var">x</span>/dt = <span class="param">σ</span>(<span class="var">y</span> − <span class="var">x</span>)<br>
+        d<span class="var">y</span>/dt = <span class="var">x</span>(<span class="param">ρ</span> − <span class="var">z</span>) − <span class="var">y</span><br>
+        d<span class="var">z</span>/dt = <span class="var">x</span><span class="var">y</span> − <span class="param">β</span><span class="var">z</span>
+      </div>
+
+      <p>
+        The classic parameters (<span class="param">σ</span> = 10, <span class="param">ρ</span> = 28, <span class="param">β</span> = 8/3) produce the iconic two-lobed shape.
+        The trajectory spirals around one lobe, then unpredictably switches to the other.
+      </p>
+
+      <h3>Chen Attractor</h3>
+      <p>
+        <span class="newthought">Guanrong Chen introduced</span> this system in 1999 as a "dual" to Lorenz—similar structure, different dynamics:
+      </p>
+
+      <div class="equation">
+        d<span class="var">x</span>/dt = <span class="param">a</span>(<span class="var">y</span> − <span class="var">x</span>)<br>
+        d<span class="var">y</span>/dt = (<span class="param">c</span> − <span class="param">a</span>)<span class="var">x</span> − <span class="var">x</span><span class="var">z</span> + <span class="param">c</span><span class="var">y</span><br>
+        d<span class="var">z</span>/dt = <span class="var">x</span><span class="var">y</span> − <span class="param">b</span><span class="var">z</span>
+      </div>
+
+      <p>
+        Where Lorenz has two symmetric lobes, Chen often produces a more asymmetric, scroll-like structure.
+      </p>
+    </section>
+
+    <!-- READING THE VISUALIZATION -->
+    <section>
+      <h2>Reading the Visualization</h2>
+
+      <h3>Lyapunov Exponent (λ₁)</h3>
+      <div class="definition">
+        <div class="definition-term">What it measures</div>
+        <p>
+          The rate at which nearby trajectories diverge. Positive values indicate chaos—small uncertainties grow exponentially. The larger the exponent, the faster the divergence.
+        </p>
+      </div>
+
+      <p>
+        We compute this by evolving a tangent vector alongside the trajectory, tracking how much it stretches over time.
+        For continuous flows, this requires integrating the <em>variational equation</em>—a linearization of the system around the current state.
+      </p>
+
+      <h3>Correlation Dimension (D₂)</h3>
+      <div class="definition">
+        <div class="definition-term">What it measures</div>
+        <p>
+          The fractal dimension of the attractor—a measure of its geometric complexity. Values between 1 and 2 indicate a structure more complex than a line but simpler than a filled plane.
+        </p>
+      </div>
+
+      <p>
+        Computed via the Grassberger-Procaccia algorithm:<label for="sn-gp" class="margin-toggle sidenote-number"></label>
+        <input type="checkbox" id="sn-gp" class="margin-toggle"/>
+        <span class="sidenote">Peter Grassberger and Itamar Procaccia, "Characterization of Strange Attractors," <em>Physical Review Letters</em>, 1983.</span>
+        we count how many pairs of points lie within distance <em>r</em> of each other, then see how this count scales as <em>r</em> shrinks.
+      </p>
+
+      <h3>Color Mapping</h3>
+      <p>
+        Points are colored by a blend of two quantities: <strong>velocity magnitude</strong> (how fast the trajectory moves through that region)
+        and <strong>visit density</strong> (how often the trajectory passes nearby).
+      </p>
+
+      <p>
+        The "Color Mix" slider controls the balance. High velocity regions tend toward warmer colors; high density regions glow brighter.
+      </p>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section>
+      <h2>How It Works</h2>
+
+      <h3>Numerical Integration</h3>
+      <p>
+        <span class="newthought">The continuous systems</span> (Lorenz, Chen) are integrated using the fourth-order Runge-Kutta method (RK4).
+        This classic algorithm evaluates the derivative at four points per step, combining them to achieve high accuracy:
+      </p>
+
+      <pre><code>k₁ = f(t, y)
+k₂ = f(t + dt/2, y + k₁·dt/2)
+k₃ = f(t + dt/2, y + k₂·dt/2)
+k₄ = f(t + dt, y + k₃·dt)
+
+y_next = y + (k₁ + 2k₂ + 2k₃ + k₄) · dt/6</code></pre>
+
+      <h3>Kernel Density Estimation</h3>
+      <p>
+        Rather than simply plotting points, we estimate the continuous density of the trajectory using kernel density estimation (KDE).
+        Each point contributes a Gaussian "blob" to a density field; overlapping blobs accumulate to reveal the attractor's invariant measure.<label for="sn-kde" class="margin-toggle sidenote-number"></label>
+        <input type="checkbox" id="sn-kde" class="margin-toggle"/>
+        <span class="sidenote">The invariant measure describes the long-term statistical distribution of the trajectory—where it spends its time, weighted appropriately.</span>
+      </p>
+
+      <p>
+        The bandwidth parameter controls the blob size—smaller values reveal finer structure but more noise; larger values smooth the result.
+      </p>
+
+      <h3>The Variational Equation</h3>
+      <p>
+        To compute Lyapunov exponents for a continuous flow, we track how infinitesimal perturbations evolve.
+        If <strong>δ</strong> is a small displacement from the trajectory, it evolves according to:
+      </p>
+
+      <div class="equation">
+        d<strong>δ</strong>/dt = <strong>J</strong>(<span class="var">x</span>, <span class="var">y</span>, <span class="var">z</span>) · <strong>δ</strong>
+      </div>
+
+      <p>
+        where <strong>J</strong> is the Jacobian matrix—the matrix of partial derivatives of the flow.
+        This linear equation is integrated alongside the main trajectory using the same RK4 scheme.
+      </p>
+    </section>
+
+    <!-- REFERENCES -->
+    <section>
+      <h2>References</h2>
+      <ul class="references">
+        <li>
+          <span class="author">Strogatz, Steven H.</span>
+          <span class="title">Nonlinear Dynamics and Chaos.</span>
+          Westview Press, 2015.
+        </li>
+        <li>
+          <span class="author">Lorenz, Edward N.</span>
+          <span class="title">"Deterministic Nonperiodic Flow."</span>
+          Journal of the Atmospheric Sciences, 1963.
+        </li>
+        <li>
+          <span class="author">Grassberger, Peter & Procaccia, Itamar.</span>
+          <span class="title">"Characterization of Strange Attractors."</span>
+          Physical Review Letters, 1983.
+        </li>
+        <li>
+          <span class="author">Sprott, Julien C.</span>
+          <span class="title">Chaos and Time-Series Analysis.</span>
+          Oxford University Press, 2003.
+        </li>
+        <li>
+          <span class="author">Chen, Guanrong & Ueta, Tetsushi.</span>
+          <span class="title">"Yet Another Chaotic Attractor."</span>
+          International Journal of Bifurcation and Chaos, 1999.
+        </li>
+      </ul>
+    </section>
+
+    <footer class="site-footer">
+      <a href="index.html">Strange Attractors Visualization</a>
+    </footer>
+  </article>
+
+  <script>
+    (function() {
+      const toggle = document.getElementById('themeToggle');
+      const html = document.documentElement;
+
+      // Check for saved preference or system preference
+      const savedTheme = localStorage.getItem('docs-theme');
+      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+      if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
+        html.setAttribute('data-theme', 'dark');
+        toggle.classList.add('flipped');
+      }
+
+      toggle.addEventListener('click', function() {
+        const isDark = html.getAttribute('data-theme') === 'dark';
+
+        // Toggle the flip animation
+        this.classList.toggle('flipped');
+
+        // Wait for the flip to reach midpoint before changing colors
+        setTimeout(() => {
+          if (isDark) {
+            html.removeAttribute('data-theme');
+            localStorage.setItem('docs-theme', 'light');
+          } else {
+            html.setAttribute('data-theme', 'dark');
+            localStorage.setItem('docs-theme', 'dark');
+          }
+        }, 400); // Half of the 0.8s flip duration
+      });
+
+      // Listen for system preference changes
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+        if (!localStorage.getItem('docs-theme')) {
+          if (e.matches) {
+            html.setAttribute('data-theme', 'dark');
+            toggle.classList.add('flipped');
+          } else {
+            html.removeAttribute('data-theme');
+            toggle.classList.remove('flipped');
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+
+</html>
