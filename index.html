@@ -256,6 +256,36 @@
       color: var(--accent);
     }
 
+    /* ========== RANDOM BUTTON ========== */
+    .random-btn {
+      width: 100%;
+      padding: 0.625rem 0.75rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .random-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .random-btn.searching {
+      border-color: var(--neutral);
+      color: var(--neutral);
+      cursor: wait;
+    }
+
+    /* Wider slider value for parameter precision */
+    .param-slider .slider-value {
+      min-width: 3.5rem;
+    }
+
     /* ========== METRICS ========== */
     .metrics-grid {
       display: grid;
@@ -358,26 +388,97 @@
           <label class="control-label">Preset</label>
           <select id="presetSelect"></select>
         </div>
+        <div class="control-group">
+          <button id="randomBtn" class="random-btn">
+            <span id="randomBtnText">Random Attractor</span>
+          </button>
+        </div>
       </section>
 
       <!-- Parameters -->
       <section class="section">
         <h2 class="section-title">Parameters</h2>
-        <div class="params-display" id="cliffordParams">
-          <span class="param-name">a</span> = <span id="paramA">-1.4</span>,
-          <span class="param-name">b</span> = <span id="paramB">1.6</span><br>
-          <span class="param-name">c</span> = <span id="paramC">1.0</span>,
-          <span class="param-name">d</span> = <span id="paramD">0.7</span>
+
+        <!-- Clifford Parameters -->
+        <div id="cliffordParams">
+          <div class="control-group param-slider">
+            <label class="control-label">a</label>
+            <div class="slider-row">
+              <input type="range" id="cliffordA" min="-3" max="3" step="0.01" value="-1.4">
+              <span class="slider-value" id="cliffordAValue">-1.40</span>
+            </div>
+          </div>
+          <div class="control-group param-slider">
+            <label class="control-label">b</label>
+            <div class="slider-row">
+              <input type="range" id="cliffordB" min="-3" max="3" step="0.01" value="1.6">
+              <span class="slider-value" id="cliffordBValue">1.60</span>
+            </div>
+          </div>
+          <div class="control-group param-slider">
+            <label class="control-label">c</label>
+            <div class="slider-row">
+              <input type="range" id="cliffordC" min="-3" max="3" step="0.01" value="1.0">
+              <span class="slider-value" id="cliffordCValue">1.00</span>
+            </div>
+          </div>
+          <div class="control-group param-slider">
+            <label class="control-label">d</label>
+            <div class="slider-row">
+              <input type="range" id="cliffordD" min="-3" max="3" step="0.01" value="0.7">
+              <span class="slider-value" id="cliffordDValue">0.70</span>
+            </div>
+          </div>
         </div>
-        <div class="params-display" id="lorenzParams" style="display: none;">
-          <span class="param-name">σ</span> = <span id="paramSigma">10</span>,
-          <span class="param-name">ρ</span> = <span id="paramRho">28</span><br>
-          <span class="param-name">β</span> = <span id="paramBeta">2.667</span>
+
+        <!-- Lorenz Parameters -->
+        <div id="lorenzParams" style="display: none;">
+          <div class="control-group param-slider">
+            <label class="control-label">σ (sigma)</label>
+            <div class="slider-row">
+              <input type="range" id="lorenzSigma" min="0" max="20" step="0.1" value="10">
+              <span class="slider-value" id="lorenzSigmaValue">10.0</span>
+            </div>
+          </div>
+          <div class="control-group param-slider">
+            <label class="control-label">ρ (rho)</label>
+            <div class="slider-row">
+              <input type="range" id="lorenzRho" min="0" max="100" step="0.1" value="28">
+              <span class="slider-value" id="lorenzRhoValue">28.0</span>
+            </div>
+          </div>
+          <div class="control-group param-slider">
+            <label class="control-label">β (beta)</label>
+            <div class="slider-row">
+              <input type="range" id="lorenzBeta" min="0" max="10" step="0.01" value="2.67">
+              <span class="slider-value" id="lorenzBetaValue">2.67</span>
+            </div>
+          </div>
         </div>
-        <div class="params-display" id="chenParams" style="display: none;">
-          <span class="param-name">a</span> = <span id="paramChenA">35</span>,
-          <span class="param-name">b</span> = <span id="paramChenB">3</span><br>
-          <span class="param-name">c</span> = <span id="paramChenC">28</span>
+
+        <!-- Chen Parameters -->
+        <div id="chenParams" style="display: none;">
+          <div class="control-group param-slider">
+            <label class="control-label">a</label>
+            <div class="slider-row">
+              <input type="range" id="chenA" min="20" max="50" step="0.1" value="35">
+              <span class="slider-value" id="chenAValue">35.0</span>
+            </div>
+          </div>
+          <div class="control-group param-slider">
+            <label class="control-label">b</label>
+            <div class="slider-row">
+              <input type="range" id="chenB" min="1" max="10" step="0.1" value="3">
+              <span class="slider-value" id="chenBValue">3.0</span>
+            </div>
+          </div>
+          <div class="control-group param-slider">
+            <label class="control-label">c</label>
+            <div class="slider-row">
+              <input type="range" id="chenC" min="15" max="40" step="0.1" value="28">
+              <span class="slider-value" id="chenCValue">28.0</span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -513,6 +614,45 @@
         [35, 3, 35, "Expanded"],
       ];
 
+      // ============================================================
+      // MUTABLE PARAMETER STATE
+      // ============================================================
+      let currentParams = {
+        clifford: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
+        lorenz: { sigma: 10, rho: 28, beta: 8/3 },
+        chen: { a: 35, b: 3, c: 28 }
+      };
+
+      const PARAM_RANGES = {
+        clifford: {
+          a: [-3, 3, 0.01],
+          b: [-3, 3, 0.01],
+          c: [-3, 3, 0.01],
+          d: [-3, 3, 0.01]
+        },
+        lorenz: {
+          sigma: [0, 20, 0.1],
+          rho: [0, 100, 0.1],
+          beta: [0, 10, 0.01]
+        },
+        chen: {
+          a: [20, 50, 0.1],
+          b: [1, 10, 0.1],
+          c: [15, 40, 0.1]
+        }
+      };
+
+      // Debounce utility for slider input
+      function debounce(fn, wait) {
+        let timeout;
+        return function(...args) {
+          clearTimeout(timeout);
+          timeout = setTimeout(() => fn.apply(this, args), wait);
+        };
+      }
+
+      const debouncedRender = debounce(render, 100);
+
       // Current attractor type
       let currentAttractorType = 'clifford';
 
@@ -539,6 +679,414 @@
         });
       }
       populatePresets();
+
+      // ============================================================
+      // SLIDER SYNCHRONIZATION FUNCTIONS
+      // ============================================================
+
+      // Get precision for formatting based on step size
+      function getPrecision(step) {
+        if (step >= 1) return 0;
+        if (step >= 0.1) return 1;
+        return 2;
+      }
+
+      // Update slider value display
+      function updateSliderDisplay(sliderId, value) {
+        const slider = document.getElementById(sliderId);
+        const step = parseFloat(slider.step);
+        const precision = getPrecision(step);
+        document.getElementById(sliderId + 'Value').textContent = parseFloat(value).toFixed(precision);
+      }
+
+      // Write currentParams to slider positions and displays
+      function updateSlidersFromParams() {
+        if (currentAttractorType === 'clifford') {
+          const p = currentParams.clifford;
+          document.getElementById('cliffordA').value = p.a;
+          document.getElementById('cliffordB').value = p.b;
+          document.getElementById('cliffordC').value = p.c;
+          document.getElementById('cliffordD').value = p.d;
+          updateSliderDisplay('cliffordA', p.a);
+          updateSliderDisplay('cliffordB', p.b);
+          updateSliderDisplay('cliffordC', p.c);
+          updateSliderDisplay('cliffordD', p.d);
+        } else if (currentAttractorType === 'lorenz') {
+          const p = currentParams.lorenz;
+          document.getElementById('lorenzSigma').value = p.sigma;
+          document.getElementById('lorenzRho').value = p.rho;
+          document.getElementById('lorenzBeta').value = p.beta;
+          updateSliderDisplay('lorenzSigma', p.sigma);
+          updateSliderDisplay('lorenzRho', p.rho);
+          updateSliderDisplay('lorenzBeta', p.beta);
+        } else {
+          const p = currentParams.chen;
+          document.getElementById('chenA').value = p.a;
+          document.getElementById('chenB').value = p.b;
+          document.getElementById('chenC').value = p.c;
+          updateSliderDisplay('chenA', p.a);
+          updateSliderDisplay('chenB', p.b);
+          updateSliderDisplay('chenC', p.c);
+        }
+      }
+
+      // Check if currentParams matches any preset (returns index or -1 for custom)
+      function checkPresetMatch() {
+        const tolerance = 0.001;
+        if (currentAttractorType === 'clifford') {
+          const p = currentParams.clifford;
+          for (let i = 0; i < CLIFFORD_PARAMS.length; i++) {
+            const [a, b, c, d] = CLIFFORD_PARAMS[i];
+            if (Math.abs(p.a - a) < tolerance &&
+                Math.abs(p.b - b) < tolerance &&
+                Math.abs(p.c - c) < tolerance &&
+                Math.abs(p.d - d) < tolerance) {
+              return i;
+            }
+          }
+        } else if (currentAttractorType === 'lorenz') {
+          const p = currentParams.lorenz;
+          for (let i = 0; i < LORENZ_PARAMS.length; i++) {
+            const [sigma, rho, beta] = LORENZ_PARAMS[i];
+            if (Math.abs(p.sigma - sigma) < tolerance &&
+                Math.abs(p.rho - rho) < tolerance &&
+                Math.abs(p.beta - beta) < tolerance) {
+              return i;
+            }
+          }
+        } else {
+          const p = currentParams.chen;
+          for (let i = 0; i < CHEN_PARAMS.length; i++) {
+            const [a, b, c] = CHEN_PARAMS[i];
+            if (Math.abs(p.a - a) < tolerance &&
+                Math.abs(p.b - b) < tolerance &&
+                Math.abs(p.c - c) < tolerance) {
+              return i;
+            }
+          }
+        }
+        return -1; // Custom
+      }
+
+      // Update dropdown to show matched preset or "Custom"
+      function updatePresetDropdown() {
+        const presetSelect = document.getElementById('presetSelect');
+        const matchIndex = checkPresetMatch();
+
+        // Remove existing Custom option if present
+        const customOpt = presetSelect.querySelector('option[value="custom"]');
+        if (customOpt) customOpt.remove();
+
+        if (matchIndex >= 0) {
+          presetSelect.value = matchIndex;
+        } else {
+          // Add Custom option and select it
+          const opt = document.createElement('option');
+          opt.value = 'custom';
+          opt.textContent = '● Custom';
+          presetSelect.insertBefore(opt, presetSelect.firstChild);
+          presetSelect.value = 'custom';
+        }
+      }
+
+      // Load preset values into currentParams
+      function loadPresetParams(index) {
+        if (currentAttractorType === 'clifford') {
+          const [a, b, c, d] = CLIFFORD_PARAMS[index];
+          currentParams.clifford = { a, b, c, d };
+        } else if (currentAttractorType === 'lorenz') {
+          const [sigma, rho, beta] = LORENZ_PARAMS[index];
+          currentParams.lorenz = { sigma, rho, beta };
+        } else {
+          const [a, b, c] = CHEN_PARAMS[index];
+          currentParams.chen = { a, b, c };
+        }
+      }
+
+      // Setup parameter slider event listeners
+      function setupParameterSliders() {
+        // Clifford sliders
+        ['cliffordA', 'cliffordB', 'cliffordC', 'cliffordD'].forEach(id => {
+          const slider = document.getElementById(id);
+          const param = id.replace('clifford', '').toLowerCase();
+
+          slider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            updateSliderDisplay(id, value);
+            currentParams.clifford[param] = value;
+            if (currentAttractorType === 'clifford') {
+              updatePresetDropdown();
+              debouncedRender();
+            }
+          });
+
+          slider.addEventListener('change', () => {
+            if (currentAttractorType === 'clifford') render();
+          });
+        });
+
+        // Lorenz sliders
+        const lorenzMap = { lorenzSigma: 'sigma', lorenzRho: 'rho', lorenzBeta: 'beta' };
+        Object.entries(lorenzMap).forEach(([id, param]) => {
+          const slider = document.getElementById(id);
+
+          slider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            updateSliderDisplay(id, value);
+            currentParams.lorenz[param] = value;
+            if (currentAttractorType === 'lorenz') {
+              updatePresetDropdown();
+              debouncedRender();
+            }
+          });
+
+          slider.addEventListener('change', () => {
+            if (currentAttractorType === 'lorenz') render();
+          });
+        });
+
+        // Chen sliders
+        ['chenA', 'chenB', 'chenC'].forEach(id => {
+          const slider = document.getElementById(id);
+          const param = id.replace('chen', '').toLowerCase();
+
+          slider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            updateSliderDisplay(id, value);
+            currentParams.chen[param] = value;
+            if (currentAttractorType === 'chen') {
+              updatePresetDropdown();
+              debouncedRender();
+            }
+          });
+
+          slider.addEventListener('change', () => {
+            if (currentAttractorType === 'chen') render();
+          });
+        });
+      }
+
+      // ============================================================
+      // VALIDATION FUNCTIONS FOR RANDOM GENERATION
+      // Fast heuristics to validate parameter sets before accepting
+      // ============================================================
+
+      // Validate Clifford parameters: check for bounded, spread, and chaotic behavior
+      function validateCliffordParams(a, b, c, d) {
+        let x = 0.1, y = 0.1;
+        let minX = Infinity, maxX = -Infinity;
+        let minY = Infinity, maxY = -Infinity;
+
+        // Initialize for Lyapunov estimate
+        let v1 = [1, 0];
+        let lyapSum = 0;
+
+        const iterations = 1500;
+
+        for (let i = 0; i < iterations; i++) {
+          // Step the map
+          const nx = Math.sin(a * y) + c * Math.cos(a * x);
+          const ny = Math.sin(b * x) + d * Math.cos(b * y);
+
+          // Check bounds
+          if (Math.abs(nx) > 10 || Math.abs(ny) > 10) return false;
+          if (!isFinite(nx) || !isFinite(ny)) return false;
+
+          // Compute Jacobian for Lyapunov
+          const J = [
+            [-a * c * Math.sin(a * x), a * Math.cos(a * y)],
+            [b * Math.cos(b * x), -b * d * Math.sin(b * y)]
+          ];
+
+          // Apply Jacobian to first vector
+          const w1 = [
+            J[0][0] * v1[0] + J[0][1] * v1[1],
+            J[1][0] * v1[0] + J[1][1] * v1[1]
+          ];
+          const norm1 = Math.sqrt(w1[0] ** 2 + w1[1] ** 2);
+          if (norm1 > 0) {
+            v1 = [w1[0] / norm1, w1[1] / norm1];
+            lyapSum += Math.log(norm1);
+          }
+
+          x = nx;
+          y = ny;
+
+          if (i > 100) {
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+          }
+        }
+
+        // Check spread (not a fixed point or simple cycle)
+        const rangeX = maxX - minX;
+        const rangeY = maxY - minY;
+        if (rangeX < 0.5 || rangeY < 0.5) return false;
+
+        // Check for chaos (positive Lyapunov exponent)
+        const lyapunov = lyapSum / iterations;
+        if (lyapunov < 0.01) return false;
+
+        return true;
+      }
+
+      // Validate Lorenz parameters: check for bounded behavior and sufficient spread
+      function validateLorenzParams(sigma, rho, beta) {
+        let x = 1, y = 1, z = 1;
+        const dt = 0.005;
+        let minX = Infinity, maxX = -Infinity;
+        let minZ = Infinity, maxZ = -Infinity;
+
+        const iterations = 1500;
+
+        for (let i = 0; i < iterations; i++) {
+          const dx = sigma * (y - x);
+          const dy = x * (rho - z) - y;
+          const dz = x * y - beta * z;
+
+          x += dx * dt;
+          y += dy * dt;
+          z += dz * dt;
+
+          // Check bounds
+          if (Math.abs(x) > 500 || Math.abs(y) > 500 || Math.abs(z) > 500) return false;
+          if (!isFinite(x) || !isFinite(y) || !isFinite(z)) return false;
+
+          if (i > 500) {
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minZ = Math.min(minZ, z);
+            maxZ = Math.max(maxZ, z);
+          }
+        }
+
+        // Check spread
+        const rangeX = maxX - minX;
+        const rangeZ = maxZ - minZ;
+        if (rangeX < 5 || rangeZ < 5) return false;
+
+        return true;
+      }
+
+      // Validate Chen parameters: check for bounded behavior and sufficient spread
+      function validateChenParams(a, b, c) {
+        let x = 1, y = 1, z = 1;
+        const dt = 0.002;
+        let minX = Infinity, maxX = -Infinity;
+        let minZ = Infinity, maxZ = -Infinity;
+
+        const iterations = 1500;
+
+        for (let i = 0; i < iterations; i++) {
+          const dx = a * (y - x);
+          const dy = (c - a) * x - x * z + c * y;
+          const dz = x * y - b * z;
+
+          x += dx * dt;
+          y += dy * dt;
+          z += dz * dt;
+
+          // Check bounds
+          if (Math.abs(x) > 500 || Math.abs(y) > 500 || Math.abs(z) > 500) return false;
+          if (!isFinite(x) || !isFinite(y) || !isFinite(z)) return false;
+
+          if (i > 500) {
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minZ = Math.min(minZ, z);
+            maxZ = Math.max(maxZ, z);
+          }
+        }
+
+        // Check spread
+        const rangeX = maxX - minX;
+        const rangeZ = maxZ - minZ;
+        if (rangeX < 5 || rangeZ < 5) return false;
+
+        return true;
+      }
+
+      // ============================================================
+      // RANDOM ATTRACTOR GENERATION
+      // ============================================================
+
+      function generateRandomAttractor() {
+        const btn = document.getElementById('randomBtn');
+        const btnText = document.getElementById('randomBtnText');
+
+        // Show searching state
+        btn.classList.add('searching');
+        btnText.textContent = 'Searching...';
+
+        // Use setTimeout to allow UI update before computation
+        setTimeout(() => {
+          const maxAttempts = 100;
+          let found = false;
+
+          for (let attempt = 0; attempt < maxAttempts && !found; attempt++) {
+            if (currentAttractorType === 'clifford') {
+              const ranges = PARAM_RANGES.clifford;
+              const a = ranges.a[0] + Math.random() * (ranges.a[1] - ranges.a[0]);
+              const b = ranges.b[0] + Math.random() * (ranges.b[1] - ranges.b[0]);
+              const c = ranges.c[0] + Math.random() * (ranges.c[1] - ranges.c[0]);
+              const d = ranges.d[0] + Math.random() * (ranges.d[1] - ranges.d[0]);
+
+              if (validateCliffordParams(a, b, c, d)) {
+                currentParams.clifford = { a, b, c, d };
+                found = true;
+              }
+            } else if (currentAttractorType === 'lorenz') {
+              const ranges = PARAM_RANGES.lorenz;
+              const sigma = ranges.sigma[0] + Math.random() * (ranges.sigma[1] - ranges.sigma[0]);
+              const rho = ranges.rho[0] + Math.random() * (ranges.rho[1] - ranges.rho[0]);
+              const beta = ranges.beta[0] + Math.random() * (ranges.beta[1] - ranges.beta[0]);
+
+              if (validateLorenzParams(sigma, rho, beta)) {
+                currentParams.lorenz = { sigma, rho, beta };
+                found = true;
+              }
+            } else {
+              const ranges = PARAM_RANGES.chen;
+              const a = ranges.a[0] + Math.random() * (ranges.a[1] - ranges.a[0]);
+              const b = ranges.b[0] + Math.random() * (ranges.b[1] - ranges.b[0]);
+              const c = ranges.c[0] + Math.random() * (ranges.c[1] - ranges.c[0]);
+
+              if (validateChenParams(a, b, c)) {
+                currentParams.chen = { a, b, c };
+                found = true;
+              }
+            }
+          }
+
+          // Fallback: pick a random preset if no valid params found
+          if (!found) {
+            if (currentAttractorType === 'clifford') {
+              const idx = Math.floor(Math.random() * CLIFFORD_PARAMS.length);
+              const [a, b, c, d] = CLIFFORD_PARAMS[idx];
+              currentParams.clifford = { a, b, c, d };
+            } else if (currentAttractorType === 'lorenz') {
+              const idx = Math.floor(Math.random() * LORENZ_PARAMS.length);
+              const [sigma, rho, beta] = LORENZ_PARAMS[idx];
+              currentParams.lorenz = { sigma, rho, beta };
+            } else {
+              const idx = Math.floor(Math.random() * CHEN_PARAMS.length);
+              const [a, b, c] = CHEN_PARAMS[idx];
+              currentParams.chen = { a, b, c };
+            }
+          }
+
+          // Update UI
+          updateSlidersFromParams();
+          updatePresetDropdown();
+          render();
+
+          // Reset button state
+          btn.classList.remove('searching');
+          btnText.textContent = 'Random Attractor';
+        }, 50);
+      }
 
       // ============================================================
       // CLIFFORD MAP
@@ -1245,7 +1793,6 @@
 
         const size = canvas.width;
         const dpr = window.devicePixelRatio || 1;
-        const presetIndex = parseInt(document.getElementById('presetSelect').value);
         const pointCount = parseInt(document.getElementById('pointSlider').value);
         const bandwidth = parseFloat(document.getElementById('bandwidthSlider').value) * dpr;
         const bloomIntensity = parseInt(document.getElementById('bloomSlider').value) / 100;
@@ -1265,13 +1812,7 @@
         let lyapunov, warmupIterations, converged;
 
         if (currentAttractorType === 'clifford') {
-          const [a, b, c, d] = CLIFFORD_PARAMS[presetIndex];
-
-          // Update parameter display
-          document.getElementById('paramA').textContent = a.toFixed(2);
-          document.getElementById('paramB').textContent = b.toFixed(2);
-          document.getElementById('paramC').textContent = c.toFixed(2);
-          document.getElementById('paramD').textContent = d.toFixed(2);
+          const { a, b, c, d } = currentParams.clifford;
 
           // Compute Lyapunov exponent
           lyapunov = estimateCliffordLyapunov(a, b, c, d);
@@ -1301,13 +1842,8 @@
           }
         } else if (currentAttractorType === 'lorenz') {
           // Lorenz attractor
-          const [sigma, rho, beta] = LORENZ_PARAMS[presetIndex];
+          const { sigma, rho, beta } = currentParams.lorenz;
           const dt = 0.005;
-
-          // Update parameter display
-          document.getElementById('paramSigma').textContent = sigma.toFixed(2);
-          document.getElementById('paramRho').textContent = rho.toFixed(2);
-          document.getElementById('paramBeta').textContent = beta.toFixed(3);
 
           // Compute Lyapunov exponent
           lyapunov = estimateLorenzLyapunov(sigma, rho, beta);
@@ -1341,13 +1877,8 @@
           }
         } else {
           // Chen attractor
-          const [a, b, c] = CHEN_PARAMS[presetIndex];
+          const { a, b, c } = currentParams.chen;
           const dt = 0.002;
-
-          // Update parameter display
-          document.getElementById('paramChenA').textContent = a.toFixed(2);
-          document.getElementById('paramChenB').textContent = b.toFixed(2);
-          document.getElementById('paramChenC').textContent = c.toFixed(2);
 
           // Compute Lyapunov exponent
           lyapunov = estimateChenLyapunov(a, b, c);
@@ -1585,10 +2116,21 @@
       document.getElementById('attractorType').addEventListener('change', (e) => {
         currentAttractorType = e.target.value;
         updateUI();
+        loadPresetParams(0);
+        updateSlidersFromParams();
         renderWithTransition();
       });
 
-      document.getElementById('presetSelect').addEventListener('change', renderWithTransition);
+      document.getElementById('presetSelect').addEventListener('change', (e) => {
+        const value = e.target.value;
+        if (value !== 'custom') {
+          loadPresetParams(parseInt(value));
+          updateSlidersFromParams();
+        }
+        renderWithTransition();
+      });
+
+      document.getElementById('randomBtn').addEventListener('click', generateRandomAttractor);
 
       document.getElementById('pointSlider').addEventListener('input', (e) => {
         document.getElementById('pointValue').textContent = parseInt(e.target.value).toLocaleString();
@@ -1652,6 +2194,9 @@
 
       // Initial setup
       resizeCanvas();
+      setupParameterSliders();
+      loadPresetParams(0);
+      updateSlidersFromParams();
       render();
     </script>
 </body>
